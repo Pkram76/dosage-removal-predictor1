@@ -1,0 +1,11 @@
+# Scientific libraries are pinned exactly: the Sips fit changes slightly between
+# SciPy versions, so these are the versions the notebook parity tests were verified with.
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.0.6
+openpyxl==3.1.5
+
+# App and testing tools (do not affect results)
+streamlit>=1.30.0
+plotly>=5.18.0
+pytest>=7.4.0
