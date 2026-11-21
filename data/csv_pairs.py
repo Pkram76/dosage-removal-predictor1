@@ -1,0 +1,213 @@
+"""
+Folder-based (CSV) pollutant–adsorbent pairs.
+
+Any sub-folder of ``data/`` that contains a ``pair.json`` file is discovered
+automatically and offered in the app. The CSV files are read exactly as
+supplied; they are never modified or regenerated. ``pair.json`` maps each
+original column header to a standard name, records units and conditions, and
+states whether each dataset's qe values were reported in the source or
+calculated by the project owner.
+
+Pairs 1 and 2 (C28 – Methylene Blue, Silversol – Pb(II)) are verified
+model-based systems defined in ``models/`` and are not affected by this module.
+
+Adding a new pair
+-----------------
+1. Create ``data/<pair_id>/`` and put the original CSV files in it.
+2. Write ``data/<pair_id>/pair.json`` following ``data/oak_cupule_cv_nbb/pair.json``.
+3. Run ``python -m pytest -q``. The pair then appears in the app's pair selector.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, List, Optional
+
+import pandas as pd
+
+DATA_DIR = Path(__file__).resolve().parent
+
+# Human-readable labels (with units) for the standard column names.
+STANDARD_LABELS: Dict[str, str] = {
+    "pollutant": "Pollutant",
+    "dose_g": "Adsorbent dose (g)",
+    "dose_g_L": "Adsorbent dosage (g/L)",
+    "removal_pct": "Removal (%)",
+    "qe_mg_g": "qe (mg/g)",
+    "c0_mg_L": "Initial concentration C₀ (mg/L)",
+    "ce_mg_L": "Equilibrium concentration Cₑ (mg/L)",
+    "volume_mL": "Solution volume (mL)",
+    "temperature_C": "Temperature (°C)",
+    "contact_time_min": "Contact time (min)",
+}
+
+QE_SOURCE_LABELS = {
+    "reported": "qe – reported (mg/g)",
+    "calculated": "qe – calculated (mg/g) †",
+}
+
+
+class PairDataError(ValueError):
+    """Raised when a pair's metadata or CSV files do not match the expected structure."""
+
+
+def _norm(header: str) -> str:
+    """Normalise a header for matching: trim and collapse internal whitespace."""
+    return " ".join(str(header).split())
+
+
+@dataclass
+class DatasetPair:
+    """A data-only pollutant–adsorbent pair loaded from a folder with pair.json."""
+
+    folder: Path
+    meta: Dict
+    _cache: Dict[str, pd.DataFrame] = field(default_factory=dict, repr=False)
+
+    # ----- metadata -------------------------------------------------------
+    @property
+    def pair_id(self) -> str:
+        return self.meta["pair_id"]
+
+    @property
+    def pair_number(self) -> int:
+        return int(self.meta.get("pair_number", 999))
+
+    @property
+    def display_name(self) -> str:
+        return self.meta["display_name"]
+
+    @property
+    def status(self) -> str:
+        return self.meta.get("status", "data_only")
+
+    @property
+    def pollutants(self) -> Dict[str, str]:
+        """Mapping of pollutant code in the CSV (e.g. 'CV') to full name."""
+        return {code: info["name"] for code, info in self.meta["pollutants"].items()}
+
+    @property
+    def dataset_keys(self) -> List[str]:
+        """Dataset keys with the primary (dosage) dataset first."""
+        keys = list(self.meta["datasets"].keys())
+        primary = self.meta.get("primary_dataset")
+        if primary in keys:
+            keys.remove(primary)
+            keys.insert(0, primary)
+        return keys
+
+    def dataset_meta(self, key: str) -> Dict:
+        return self.meta["datasets"][key]
+
+    def file_path(self, key: str) -> Path:
+        return self.folder / self.dataset_meta(key)["file"]
+
+    # ----- loading --------------------------------------------------------
+    def load_dataset(self, key: str) -> pd.DataFrame:
+        """
+        Return the dataset with standard column names.
+
+        The original values are kept unchanged. Two columns may be added:
+          * ``dose_g_L`` – dosage in g/L = dose (g) / (volume (mL) / 1000),
+            only when the file gives dose in grams with a solution volume.
+          * ``qe_source`` – 'reported' or 'calculated', from pair.json.
+        """
+        if key in self._cache:
+            return self._cache[key].copy()
+
+        dmeta = self.dataset_meta(key)
+        raw = pd.read_csv(self.file_path(key))
+        col_map = {_norm(k): v for k, v in dmeta["columns"].items()}
+
+        missing = [orig for orig in col_map if orig not in {_norm(c) for c in raw.columns}]
+        if missing:
+            raise PairDataError(
+                f"{self.pair_id}/{dmeta['file']}: expected column(s) not found: {missing}. "
+                f"Columns present: {list(raw.columns)}"
+            )
+        extra = [c for c in raw.columns if _norm(c) not in col_map]
+        if extra:
+            raise PairDataError(
+                f"{self.pair_id}/{dmeta['file']}: column(s) not described in pair.json: {extra}"
+            )
+
+        df = raw.rename(columns={c: col_map[_norm(c)] for c in raw.columns})
+        df["pollutant"] = df["pollutant"].astype(str).str.strip()
+
+        if "dose_g_L" not in df.columns and {"dose_g", "volume_mL"} <= set(df.columns):
+            df["dose_g_L"] = df["dose_g"] / (df["volume_mL"] / 1000.0)
+
+        if "qe_mg_g" in df.columns:
+            df["qe_source"] = dmeta.get("qe_source") or "unspecified"
+
+        self._cache[key] = df
+        return df.copy()
+
+    def load_for_pollutant(self, key: str, pollutant: str) -> pd.DataFrame:
+        """Rows of one dataset for one pollutant code, in file order."""
+        df = self.load_dataset(key)
+        return df[df["pollutant"] == pollutant].reset_index(drop=True)
+
+    # ----- validation -----------------------------------------------------
+    def validate(self) -> List[str]:
+        """Return a list of problems (empty list = all datasets valid)."""
+        problems: List[str] = []
+        known = set(self.pollutants)
+        for key in self.dataset_keys:
+            dmeta = self.dataset_meta(key)
+            try:
+                df = self.load_dataset(key)
+            except (PairDataError, FileNotFoundError) as exc:
+                problems.append(str(exc))
+                continue
+            name = f"{dmeta['file']}"
+            if df.isna().any().any():
+                problems.append(f"{name}: contains empty cells.")
+            unknown = sorted(set(df["pollutant"]) - known)
+            if unknown:
+                problems.append(f"{name}: unknown pollutant code(s) {unknown}; add them to pair.json.")
+            absent = sorted(known - set(df["pollutant"]))
+            if absent:
+                problems.append(f"{name}: no rows for pollutant(s) {absent}.")
+            numeric = [c for c in df.columns if c not in ("pollutant", "qe_source")]
+            for c in numeric:
+                if not pd.api.types.is_numeric_dtype(df[c]):
+                    problems.append(f"{name}: column '{c}' is not numeric.")
+            if "removal_pct" in df.columns and pd.api.types.is_numeric_dtype(df["removal_pct"]):
+                bad = df[(df["removal_pct"] < 0) | (df["removal_pct"] > 100)]
+                if len(bad):
+                    problems.append(f"{name}: removal % outside 0–100 in {len(bad)} row(s).")
+            for axis in ("x", "y"):
+                if dmeta.get(axis) and dmeta[axis] not in df.columns:
+                    problems.append(f"{name}: plot {axis}-column '{dmeta[axis]}' not available.")
+        return problems
+
+    def display_table(self, key: str, pollutant: str) -> pd.DataFrame:
+        """Dataset rows for one pollutant with readable, unit-bearing headers."""
+        df = self.load_for_pollutant(key, pollutant).drop(columns=["pollutant"])
+        if "dose_g" in df.columns and "dose_g_L" in df.columns:
+            cols = [c for c in df.columns if c != "dose_g_L"]
+            cols.insert(cols.index("dose_g") + 1, "dose_g_L")
+            df = df[cols]
+        renames = dict(STANDARD_LABELS)
+        if "qe_source" in df.columns:
+            src = df["qe_source"].iloc[0] if len(df) else "unspecified"
+            renames["qe_mg_g"] = QE_SOURCE_LABELS.get(src, "qe (mg/g)")
+            df = df.drop(columns=["qe_source"])
+        return df.rename(columns=renames)
+
+
+def discover_pairs(data_dir: Optional[Path] = None) -> List[DatasetPair]:
+    """Find every sub-folder of data/ containing pair.json, sorted by pair number."""
+    base = Path(data_dir) if data_dir else DATA_DIR
+    pairs = []
+    for meta_file in sorted(base.glob("*/pair.json")):
+        with open(meta_file, encoding="utf-8") as fh:
+            meta = json.load(fh)
+        for required in ("pair_id", "display_name", "pollutants", "datasets"):
+            if required not in meta:
+                raise PairDataError(f"{meta_file}: missing required key '{required}'.")
+        pairs.append(DatasetPair(folder=meta_file.parent, meta=meta))
+    return sorted(pairs, key=lambda p: (p.pair_number, p.pair_id))

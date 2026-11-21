@@ -16,6 +16,8 @@ import pandas as pd
 import streamlit as st
 
 from models.registry import get_system, get_system_choices
+from data.csv_pairs import discover_pairs
+from ui.dataset_view import render_dataset_pair, render_dataset_pair_sidebar
 from ui.visualizations import (
     plot_c28_isotherms,
     plot_c28_dosage_removal_curve,
@@ -48,6 +50,12 @@ st.set_page_config(
 def get_cached_system(system_id: str):
     """Retrieve or lazily instantiate an adsorption system, managed by Streamlit resource cache."""
     return get_system(system_id)
+
+
+@st.cache_resource
+def get_cached_dataset_pairs():
+    """Discover data-only pairs (folders in data/ with pair.json), keyed by selector id."""
+    return {f"dataset:{p.pair_id}": p for p in discover_pairs()}
 
 
 @st.cache_data
@@ -170,14 +178,21 @@ def render_sidebar():
 
     system_choices = get_system_choices()
     choice_map = {sid: name for sid, name in system_choices}
+    dataset_pairs = get_cached_dataset_pairs()
+    choice_map.update({key: pair.display_name for key, pair in dataset_pairs.items()})
 
     selected_sid = st.sidebar.selectbox(
         "Select Pollutant–Adsorbent System:",
         options=list(choice_map.keys()),
         format_func=lambda sid: choice_map[sid],
         index=0,
-        help="Choose between the isotherm-driven C28 system or the dose-response Silversol system."
+        help="Choose a pollutant–adsorbent pair. Data-only pairs show experimental data without predictions."
     )
+
+    if selected_sid in dataset_pairs:
+        pair = dataset_pairs[selected_sid]
+        code, compare = render_dataset_pair_sidebar(pair)
+        return ("dataset", pair, code, compare)
 
     system = get_cached_system(selected_sid)
 
@@ -291,7 +306,13 @@ def render_sidebar():
 # Main Application View
 # -----------------------------------------------------------------------------
 def main():
-    system, active_params, refit_results, active_model, c0, dosage, param_mode = render_sidebar()
+    sidebar_result = render_sidebar()
+    if sidebar_result[0] == "dataset":
+        _, pair, code, compare = sidebar_result
+        render_dataset_pair(pair, code, compare)
+        return
+
+    system, active_params, refit_results, active_model, c0, dosage, param_mode = sidebar_result
 
     # System Overview Header
     render_system_header(system.get_metadata(), system.modeling_paradigm)

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "pair_id": "oak_cupule_cv_nbb",
+  "pair_number": 3,
+  "display_name": "Crystal Violet & Naphthol Blue Black on Oak Cupule Activated Carbon",
+  "adsorbent": "Oak cupule activated carbon",
+  "status": "data_only",
+  "status_note": "Data-only: no prediction model has been chosen for this pair yet. The dosage–removal data will be examined first and a modelling approach decided jointly before any prediction is added.",
+  "citation": "Source publication not yet recorded in pair.json.",
+  "pollutant_column": "dye",
+  "pollutants": {
+    "CV": {"name": "Crystal Violet"},
+    "NBB": {"name": "Naphthol Blue Black"}
+  },
+  "primary_dataset": "dosage",
+  "datasets": {
+    "dosage": {
+      "file": "dosage.csv",
+      "role": "primary",
+      "title": "Removal % vs adsorbent dosage",
+      "x": "dose_g_L",
+      "y": "removal_pct",
+      "columns": {
+        "dye": "pollutant",
+        "adsorbent dose(g)": "dose_g",
+        "removal percent": "removal_pct",
+        "qe(mg/g)": "qe_mg_g",
+        "initial conc (mg/L)": "c0_mg_L",
+        "solution volume (mL)": "volume_mL",
+        "temperature (degrees C)": "temperature_C"
+      },
+      "qe_source": "reported",
+      "qe_note": "qe values as reported in the source publication."
+    },
+    "concentration": {
+      "file": "concentration.csv",
+      "role": "supporting",
+      "title": "Removal % vs initial concentration",
+      "x": "c0_mg_L",
+      "y": "removal_pct",
+      "columns": {
+        "dye": "pollutant",
+        "initial concentration - C0(mg/L)": "c0_mg_L",
+        "removal %": "removal_pct",
+        "qe(mg/g)": "qe_mg_g",
+        "adsorbent dose(g)": "dose_g",
+        "solution volume(mL)": "volume_mL",
+        "temperature(degrees C)": "temperature_C",
+        "contact time(min)": "contact_time_min"
+      },
+      "qe_source": "calculated",
+      "qe_note": "Not reported in the original paper. Calculated by the project owner from the experimental values as qe = C0 × (removal %/100) × V / m."
+    },
+    "contact_time": {
+      "file": "fourth_variable.csv",
+      "role": "supporting",
+      "title": "Removal % vs contact time",
+      "x": "contact_time_min",
+      "y": "removal_pct",
+      "columns": {
+        "dye": "pollutant",
+        "contact time(min)": "contact_time_min",
+        "removal percent": "removal_pct",
+        "initial conc(mg/L)": "c0_mg_L",
+        "adsorbent dose(g/L)": "dose_g_L",
+        "temperature(degrees C)": "temperature_C"
+      },
+      "qe_source": null,
+      "qe_note": "No qe column in this dataset."
+    },
+    "isotherm": {
+      "file": "isotherm.csv",
+      "role": "supporting",
+      "title": "Equilibrium isotherm (qe vs Ce)",
+      "x": "ce_mg_L",
+      "y": "qe_mg_g",
+      "columns": {
+        "dye": "pollutant",
+        "equilibrium conc - Ce(mg/L)": "ce_mg_L",
+        "adsorption capacity - qe(mg/g)": "qe_mg_g"
+      },
+      "qe_source": "reported",
+      "qe_note": "qe values as reported in the source publication. Experimental conditions (dose, C0, volume) for the isotherm are not given in this file."
+    }
+  }
+}

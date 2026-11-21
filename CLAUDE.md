@@ -10,6 +10,15 @@ Notes for Claude (and any coding assistant) working in this folder.
   initial guess, solver tolerance, benchmark constant), explain why and get the owner's OK.
   Pure code housekeeping (tests, UI, refactors with identical results) does not need approval.
 
+## Central objective (owner's statement, 21 Nov 2026)
+- The project predicts **removal % from adsorbent dosage**, across many
+  pollutant–adsorbent pairs. Dosage → removal % is always the principal graph/output.
+- Initial concentration, contact time and isotherm data are **supporting** data for
+  analysis and visualisation. Never turn them into extra prediction inputs or separate
+  modelling objectives without the owner's explicit decision.
+- A new pair gets **no prediction model** until its dosage–removal data has been
+  examined and the modelling approach agreed with the owner.
+
 ## Inviolable rules
 1. **Never modify, move or delete the two reference notebooks** in the project root:
    - `c28_complete_verified_workflow_six_point.ipynb`
@@ -29,8 +38,27 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Stage 6 (Streamlit app: `app.py`, `ui/`) built.
 - Full history and every benchmark number: `handoff/PROJECT_KNOWLEDGE_ARCHIVE.md`.
 
+## Pairs
+| # | Pair | Where | Status |
+|---|---|---|---|
+| 1 | C28 – Methylene Blue | `data/c28_data.py`, `models/c28_system.py` | Verified model (isotherm route) |
+| 2 | Silversol – Pb(II) | `data/silversol_data.py`, `models/silversol_system.py` | Verified model (dose-response route) |
+| 3 | Oak cupule AC – Crystal Violet & Naphthol Blue Black | `data/oak_cupule_cv_nbb/` | Data-only |
+
+### Adding a new pair (data-only)
+1. Create `data/<adsorbent>_<pollutants>/` and copy the owner's CSV files in **unchanged**.
+2. Add `pair.json` (copy `data/oak_cupule_cv_nbb/pair.json`): map every original column
+   header to a standard name, set `primary_dataset` to the dosage file, and set
+   `qe_source` to `reported` or `calculated` for each dataset.
+3. Add a test with the files' SHA-256 checksums (see `tests/test_csv_pairs.py`).
+4. No `app.py` change is needed: `data/csv_pairs.discover_pairs()` finds it automatically.
+- `.gitattributes` stores CSVs byte-exact (no line-ending conversion).
+- Pair 3 data notes: three files give dose in g (100 mL), `fourth_variable.csv` gives g/L;
+  dosage.csv reported qe is 0–13 % below mass-balance qe; CV isotherm.csv disagrees
+  with concentration.csv at high Ce (660 vs 471 mg/g near Ce ≈ 35) — owner to check source.
+
 ## Running things
-- Tests: `python -m pytest -q` (61 tests). Run them after every code change.
+- Tests: `python -m pytest -q` (71 tests). Run them after every code change.
 - App: `streamlit run app.py`
 - Owner's machine: Windows, Python 3.11, folder inside OneDrive (git lock files can
   clash with OneDrive sync — retry if git reports a lock).
