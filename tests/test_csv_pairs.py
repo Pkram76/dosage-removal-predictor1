@@ -100,6 +100,33 @@ class TestPair3Content(unittest.TestCase):
         self.assertTrue((t["dose_g_L"] == 0.3).all())  # given directly in g/L, not converted
 
 
+class TestPair3MassBalance(unittest.TestCase):
+
+    def test_mass_balance_values_from_measured_removal(self):
+        """Ce = C0(1 − R/100), qe = C0·R/100/D — checked by hand for two rows."""
+        pair = _pair3()
+        nbb = pair.with_mass_balance("dosage", "NBB")
+        # NBB, 0.02 g in 100 mL = 0.2 g/L, R = 41.5 %, C0 = 100 mg/L
+        self.assertAlmostEqual(nbb.loc[0, "ce_mass_balance_mg_L"], 58.5, places=10)
+        self.assertAlmostEqual(nbb.loc[0, "qe_mass_balance_mg_g"], 207.5, places=10)
+        cv = pair.with_mass_balance("dosage", "CV")
+        # CV, 0.025 g = 0.25 g/L, R = 92 % -> qe 368 (paper reports 320)
+        self.assertAlmostEqual(cv.loc[3, "qe_mass_balance_mg_g"], 368.0, places=10)
+        self.assertEqual(cv.loc[3, "qe_mg_g"], 320)  # reported value untouched
+
+    def test_mass_balance_closes(self):
+        pair = _pair3()
+        for code in pair.pollutants:
+            df = pair.with_mass_balance("dosage", code)
+            np.testing.assert_allclose(
+                df["ce_mass_balance_mg_L"] + df["dose_g_L"] * df["qe_mass_balance_mg_g"],
+                df["c0_mg_L"], rtol=1e-12)
+
+    def test_mass_balance_not_added_without_required_columns(self):
+        iso = _pair3().with_mass_balance("isotherm", "CV")
+        self.assertNotIn("qe_mass_balance_mg_g", iso.columns)
+
+
 class TestExistingPairsUnaffected(unittest.TestCase):
 
     def test_registry_still_lists_pairs_1_and_2_only(self):

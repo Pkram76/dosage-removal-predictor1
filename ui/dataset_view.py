@@ -1,133 +1,340 @@
 """
 Streamlit view for data-only (CSV folder) pollutant–adsorbent pairs.
 
-The project's central objective is dosage–removal % prediction, so the
-principal graph is always removal % vs adsorbent dosage. The other datasets
-(initial concentration, contact time, isotherm) are shown as supporting
-graphs and tables only. No prediction model is fitted or drawn here.
+An interactive EXPERIMENTAL DATA MODULE, not a predictor: the user steps through
+measured points in each dataset (dosage, initial concentration, contact time,
+isotherm) and sees the measured values, quantities calculated directly from them,
+and a marker on the graphs. No model is fitted and nothing is interpolated.
+
+The project's central objective is dosage–removal %, so the Dosage analysis comes
+first and the Interactive Visualizations tab shows the two dosage graphs.
+
+Analyses are chosen by the dataset's x-column (dose_g_L, c0_mg_L,
+contact_time_min, ce_mg_L), so any future pair with these datasets gets the same
+views without code changes.
+
+qe provenance markers used throughout:
+  (none) reported in the source publication
+  †      calculated by the project owner and stored in the CSV
+  ‡      calculated by the app from measured values (never stored in the CSV)
 """
 
-from typing import Optional
+from typing import Dict, List, Optional
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
 from data.csv_pairs import DatasetPair, STANDARD_LABELS, QE_SOURCE_LABELS
+from ui.visualizations import (
+    RANK_EXPERIMENTAL, RANK_EXTRA, _apply_clean_layout, _operating_point_trace,
+)
 
-# Fixed colour per pollutant position so a dye keeps its colour on every graph.
 _POLLUTANT_COLORS = ["#7C3AED", "#0F766E", "#B45309", "#BE123C"]
-_EXPERIMENTAL_NOTE = "Experimental points only — no model fitted for this pair."
+_NO_MODEL_NOTE = "Measured points only — no model fitted, nothing interpolated between points."
+
+DERIVED_NOTE = (
+    "‡ Calculated by the app from the measured values (not stored in the CSV files). "
+    "Batch mass balance: C = C₀ × (1 − R/100) and q = C₀ × (R/100) ÷ D, with D in g/L. "
+    "K_d = qₑ ÷ Cₑ."
+)
+
+# Per-analysis settings, keyed by the dataset's x-column.
+ANALYSES: Dict[str, Dict] = {
+    "dose_g_L": {
+        "tab": "📉 Dosage Analysis",
+        "slider": "Adsorbent dosage (measured values only)",
+        "point_title": "at {dose_g_L:g} g/L",
+        "labels": {},
+    },
+    "c0_mg_L": {
+        "tab": "🧪 Initial Concentration Analysis",
+        "slider": "Initial concentration C₀ (measured values only)",
+        "point_title": "at C₀ = {c0_mg_L:g} mg/L",
+        "labels": {},
+    },
+    "contact_time_min": {
+        "tab": "⏱️ Contact-Time Analysis",
+        "slider": "Contact time (measured values only)",
+        "point_title": "after {contact_time_min:g} min",
+        # Before equilibrium these are C_t and q_t, not Cₑ and qₑ.
+        "labels": {
+            "ce_mass_balance_mg_L": "Cₜ – mass balance (mg/L) ‡",
+            "qe_mass_balance_mg_g": "qₜ – mass balance (mg/g) ‡",
+        },
+    },
+    "ce_mg_L": {
+        "tab": "📐 Isotherm Analysis",
+        "slider": "Equilibrium concentration Cₑ (measured values only)",
+        "point_title": "at Cₑ = {ce_mg_L:g} mg/L",
+        "labels": {},
+    },
+}
 
 
+# -----------------------------------------------------------------------------
+# Helpers
+# -----------------------------------------------------------------------------
 def _color(pair: DatasetPair, code: str) -> str:
     codes = list(pair.pollutants)
     return _POLLUTANT_COLORS[codes.index(code) % len(_POLLUTANT_COLORS)]
 
 
-def _layout(fig: go.Figure, title: str, x_label: str, y_label: str, y_range=None) -> go.Figure:
-    fig.update_layout(
-        title=dict(text=title, x=0.0, xanchor="left"),
-        xaxis_title=x_label,
-        yaxis_title=y_label,
-        template="plotly_white",
-        height=430,
-        margin=dict(l=60, r=20, t=60, b=50),
-        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1.0),
-        hovermode="closest",
-    )
-    if y_range is not None:
-        fig.update_yaxes(range=y_range)
-    return fig
+def _label(col: str, overrides: Dict[str, str]) -> str:
+    return overrides.get(col, STANDARD_LABELS.get(col, col))
 
 
-def _scatter(pair, key, code, x, y, name=None, hollow=False) -> go.Scatter:
-    df = pair.load_for_pollutant(key, code)
+def _qe_label(pair: DatasetPair, key: str) -> str:
+    return QE_SOURCE_LABELS.get(pair.dataset_meta(key).get("qe_source"), STANDARD_LABELS["qe_mg_g"])
+
+
+def _point_label(x: str, row) -> str:
+    if x == "dose_g_L" and "dose_g" in row and "volume_mL" in row:
+        return f"{row['dose_g_L']:g} g/L  ({row['dose_g']:g} g in {row['volume_mL']:g} mL)"
+    unit = {"c0_mg_L": "mg/L", "contact_time_min": "min", "ce_mg_L": "mg/L"}.get(x, "")
+    return f"{row[x]:g} {unit}"
+
+
+def _series(pair, df, code, x, y, name, hollow=False, symbol="circle", rank=RANK_EXPERIMENTAL):
     color = _color(pair, code)
     return go.Scatter(
-        x=df[x],
-        y=df[y],
-        mode="markers+lines",
-        name=name or pair.pollutants[code],
+        x=df[x], y=df[y], mode="markers+lines", name=name, legendrank=rank,
         line=dict(color=color, width=1, dash="dot"),
-        marker=dict(
-            size=10,
-            color="white" if hollow else color,
-            line=dict(color=color, width=2),
-            symbol="circle",
-        ),
-        hovertemplate=(
-            f"<b>{pair.pollutants[code]}</b><br>"
-            f"{STANDARD_LABELS.get(x, x)}: %{{x}}<br>"
-            f"{STANDARD_LABELS.get(y, y)}: %{{y}}<extra></extra>"
-        ),
+        marker=dict(size=10, symbol=symbol, color="white" if hollow else color,
+                    line=dict(color=color, width=2)),
+        hovertemplate=f"<b>{name}</b><br>x: %{{x:.4g}}<br>y: %{{y:.4g}}<extra></extra>",
     )
 
 
-def plot_dosage_removal(pair: DatasetPair, codes) -> go.Figure:
-    """Principal graph: removal % vs adsorbent dosage (g/L)."""
-    fig = go.Figure([_scatter(pair, "dosage", c, "dose_g_L", "removal_pct") for c in codes])
-    return _layout(fig, "Removal % vs adsorbent dosage (principal)",
-                   STANDARD_LABELS["dose_g_L"], STANDARD_LABELS["removal_pct"], [0, 105])
+def _add_selected(fig: go.Figure, xval: float, yval: float, x_max: float, text: str):
+    fig.add_trace(_operating_point_trace(
+        xval, yval, f"  {text}",
+        "<b>Selected point</b><br>x: %{x:.4g}<br>y: %{y:.4g}<extra></extra>",
+        right=xval < 0.6 * x_max,
+    ))
+    fig.data[-1].name = "Selected point"
 
 
-def plot_supporting(pair: DatasetPair, key: str, codes, y: Optional[str] = None) -> go.Figure:
-    """Supporting graph for one dataset. qe calculated values use hollow markers."""
+# -----------------------------------------------------------------------------
+# Figures
+# -----------------------------------------------------------------------------
+def plot_removal(pair, key, codes, code, sel, title, subtitle) -> go.Figure:
+    x = pair.dataset_meta(key)["x"]
+    fig = go.Figure()
+    for c in codes:
+        fig.add_trace(_series(pair, pair.load_for_pollutant(key, c), c, x, "removal_pct",
+                              pair.pollutants[c]))
+    if sel is not None:
+        _add_selected(fig, sel[x], sel["removal_pct"], pair.load_dataset(key)[x].max(),
+                      f"R={sel['removal_pct']:g}%")
+    return _apply_clean_layout(fig, title, subtitle, STANDARD_LABELS[x], "Removal (%)", [0, 105])
+
+
+def plot_capacity(pair, key, codes, code, sel, title, overrides) -> go.Figure:
+    """q vs x: file qe (filled if reported, hollow if owner-calculated) and app mass balance ‡."""
     dmeta = pair.dataset_meta(key)
     x = dmeta["x"]
-    y = y or dmeta["y"]
-    hollow = (y == "qe_mg_g" and dmeta.get("qe_source") == "calculated")
-    y_label = STANDARD_LABELS[y]
-    if y == "qe_mg_g":
-        y_label = QE_SOURCE_LABELS.get(dmeta.get("qe_source"), y_label)
-    fig = go.Figure([_scatter(pair, key, c, x, y, hollow=hollow) for c in codes])
-    title = dmeta["title"] if y == dmeta["y"] else f"{y_label} vs {STANDARD_LABELS[x]}"
-    return _layout(fig, title, STANDARD_LABELS[x], y_label,
-                   [0, 105] if y == "removal_pct" else None)
+    has_file_qe = "qe_mg_g" in pair.load_dataset(key).columns
+    owner_calc = dmeta.get("qe_source") == "calculated"
+    fig = go.Figure()
+    for c in codes:
+        df = pair.with_mass_balance(key, c)
+        name = pair.pollutants[c]
+        if has_file_qe:
+            fig.add_trace(_series(pair, df, c, x, "qe_mg_g",
+                                  f"{name} – {'calculated †' if owner_calc else 'reported'}",
+                                  hollow=owner_calc))
+        if "qe_mass_balance_mg_g" in df.columns and not owner_calc:
+            fig.add_trace(_series(pair, df, c, x, "qe_mass_balance_mg_g", f"{name} – mass balance ‡",
+                                  hollow=True, symbol="diamond-open", rank=RANK_EXTRA))
+    y_sel = "qe_mg_g" if has_file_qe else "qe_mass_balance_mg_g"
+    if sel is not None and y_sel in sel:
+        _add_selected(fig, sel[x], sel[y_sel], pair.load_dataset(key)[x].max(), f"q={sel[y_sel]:.4g}")
+    if has_file_qe and not owner_calc:
+        subtitle = "filled = qₑ reported in paper · hollow ‡ = from measured removal by mass balance"
+        y_label = "Adsorption capacity, qₑ (mg/g)"
+    elif owner_calc:
+        subtitle = "† calculated by the project owner from measured removal (not reported in paper)"
+        y_label = _qe_label(pair, key)
+    else:
+        subtitle = "‡ calculated by the app from measured removal by mass balance"
+        y_label = _label("qe_mass_balance_mg_g", overrides)
+    return _apply_clean_layout(fig, title, subtitle, STANDARD_LABELS[x], y_label)
 
 
-def _conditions_caption(pair: DatasetPair, key: str, code: str) -> str:
-    """One-line summary of the fixed conditions of a dataset for one pollutant."""
+def plot_isotherm(pair, key, codes, code, sel, overlay_conc: bool) -> go.Figure:
+    fig = go.Figure()
+    for c in codes:
+        fig.add_trace(_series(pair, pair.load_for_pollutant(key, c), c, "ce_mg_L", "qe_mg_g",
+                              f"{pair.pollutants[c]} – isotherm (reported)"))
+        if overlay_conc and "concentration" in pair.dataset_keys:
+            dc = pair.with_mass_balance("concentration", c)
+            if "ce_mass_balance_mg_L" in dc.columns:
+                fig.add_trace(go.Scatter(
+                    x=dc["ce_mass_balance_mg_L"], y=dc["qe_mg_g"], mode="markers",
+                    name=f"{pair.pollutants[c]} – from C₀ data (Cₑ ‡, qₑ †)", legendrank=RANK_EXTRA,
+                    marker=dict(size=10, symbol="square-open", color=_color(pair, c),
+                                line=dict(width=2)),
+                    hovertemplate="<b>From initial-concentration data</b><br>Cₑ ‡: %{x:.4g} mg/L"
+                                  "<br>qₑ †: %{y:.4g} mg/g<extra></extra>",
+                ))
+    if sel is not None:
+        _add_selected(fig, sel["ce_mg_L"], sel["qe_mg_g"], pair.load_dataset(key)["ce_mg_L"].max(),
+                      f"qₑ={sel['qe_mg_g']:g}")
+    subtitle = "measured (Cₑ, qₑ) points as reported · no isotherm model fitted"
+    if overlay_conc:
+        subtitle = "circles = isotherm file · open squares = points worked out from the C₀ dataset"
+    return _apply_clean_layout(fig, "Equilibrium isotherm", subtitle,
+                               STANDARD_LABELS["ce_mg_L"], "Adsorption capacity, qₑ (mg/g)")
+
+
+# -----------------------------------------------------------------------------
+# Cards
+# -----------------------------------------------------------------------------
+def _cards(pair, key, code, df, idx, x, overrides):
+    sel = df.iloc[idx]
+    cols = st.columns(4)
+    if x == "ce_mg_L":
+        cols[0].metric("Cₑ (reported)", f"{sel['ce_mg_L']:g} mg/L")
+        cols[1].metric("qₑ (reported)", f"{sel['qe_mg_g']:g} mg/g")
+        kd = sel["qe_mg_g"] / sel["ce_mg_L"]
+        cols[2].metric("K_d = qₑ/Cₑ ‡", f"{kd:.1f} L/g",
+                       help="Distribution coefficient, calculated from the two measured values.")
+        cols[3].metric("Points in isotherm", f"{len(df)}")
+        return
+
+    cols[0].metric("Removal (measured)", f"{sel['removal_pct']:g} %")
+    if "ce_mass_balance_mg_L" in df.columns:
+        cols[1].metric(_label("ce_mass_balance_mg_L", overrides).replace(" (mg/L)", ""),
+                       f"{sel['ce_mass_balance_mg_L']:.2f} mg/L")
+    if x == "contact_time_min":
+        cols[2].metric(_label("qe_mass_balance_mg_g", overrides).replace(" (mg/g)", ""),
+                       f"{sel['qe_mass_balance_mg_g']:.1f} mg/g")
+        if idx > 0:
+            step = sel["removal_pct"] - df.iloc[idx - 1]["removal_pct"]
+            dt = sel["contact_time_min"] - df.iloc[idx - 1]["contact_time_min"]
+            cols[3].metric("Change since previous point", f"{step:+g} %",
+                           delta=f"over {dt:g} min", delta_color="off")
+        else:
+            cols[3].metric("Change since previous point", "—", delta="first point", delta_color="off")
+        return
+
+    src = pair.dataset_meta(key).get("qe_source")
+    if "qe_mg_g" in df.columns:
+        cols[2].metric(_qe_label(pair, key).replace(" (mg/g)", ""), f"{sel['qe_mg_g']:g} mg/g")
+    if "qe_mass_balance_mg_g" in df.columns:
+        mb = sel["qe_mass_balance_mg_g"]
+        if src == "reported":
+            diff = sel["qe_mg_g"] - mb
+            cols[3].metric("qₑ – mass balance ‡", f"{mb:.1f} mg/g",
+                           delta=f"reported differs by {diff:+.1f} mg/g ({diff / mb * 100:+.1f} %)",
+                           delta_color="off")
+        else:
+            cols[3].metric("qₑ – mass balance ‡", f"{mb:.1f} mg/g",
+                           delta="check: same as † value" if np.isclose(mb, sel["qe_mg_g"]) else
+                           f"differs from † by {sel['qe_mg_g'] - mb:+.2f}", delta_color="off")
+
+
+def _conditions(pair, key, code, x) -> str:
     df = pair.load_for_pollutant(key, code)
     parts = []
-    for col in ("c0_mg_L", "dose_g", "dose_g_L", "volume_mL", "temperature_C", "contact_time_min"):
-        if col in df.columns and col != pair.dataset_meta(key).get("x") and df[col].nunique() == 1:
-            parts.append(f"{STANDARD_LABELS[col]} = {df[col].iloc[0]:g}")
-    return f"**{pair.pollutants[code]}** fixed conditions: " + ("; ".join(parts) if parts else "not stated in file")
+    for col in ("c0_mg_L", "dose_g_L", "dose_g", "volume_mL", "temperature_C", "contact_time_min"):
+        if col in df.columns and col != x and df[col].nunique() == 1:
+            parts.append(f"{STANDARD_LABELS[col].split(' (')[0]} {df[col].iloc[0]:g}"
+                         f"{' ' + STANDARD_LABELS[col].split('(')[-1].rstrip(')') if '(' in STANDARD_LABELS[col] else ''}")
+    return "Fixed conditions: " + (" · ".join(parts) if parts else "not stated in the file")
 
 
-def _qe_note(pair: DatasetPair, key: str):
+# -----------------------------------------------------------------------------
+# One analysis tab
+# -----------------------------------------------------------------------------
+def _select_point(pair, key, code, df, x, cfg) -> int:
+    labels = [_point_label(x, r) for _, r in df.iterrows()]
+    if len(set(labels)) < len(labels):  # repeated x-values: keep each point selectable
+        labels = [f"{lab}  (point {i + 1})" for i, lab in enumerate(labels)]
+    choice = st.select_slider(
+        cfg["slider"] + ":", options=labels, value=labels[len(labels) // 2],
+        key=f"sel_{pair.pair_id}_{key}_{code}",
+        help="Steps through the values that were actually measured.",
+    )
+    return labels.index(choice)
+
+
+def _render_analysis(pair, key, code, codes) -> Optional[pd.Series]:
     dmeta = pair.dataset_meta(key)
+    x = dmeta["x"]
+    cfg = ANALYSES[x]
+    overrides = cfg["labels"]
+    name = pair.pollutants[code]
+    df = pair.with_mass_balance(key, code)
+
+    idx = _select_point(pair, key, code, df, x, cfg)
+    sel = df.iloc[idx]
+    st.markdown(f"#### {name} {cfg['point_title'].format(**sel.to_dict())}")
+    st.caption(_conditions(pair, key, code, x) + " · " + _NO_MODEL_NOTE)
+    _cards(pair, key, code, df, idx, x, overrides)
+
+    if x == "ce_mg_L":
+        overlay = st.checkbox(
+            "Compare with (Cₑ, qₑ) worked out from the initial-concentration dataset",
+            value=False, key=f"overlay_{pair.pair_id}_{code}",
+            help="Cₑ ‡ from measured removal by mass balance, qₑ † as calculated by the owner. "
+                 "Useful for checking whether the isotherm file and the C₀ dataset agree.")
+        st.plotly_chart(plot_isotherm(pair, key, codes, code, sel, overlay), use_container_width=True,
+                        key=f"chart_{key}_iso")
+    else:
+        col1, col2 = st.columns(2)
+        with col1:
+            st.plotly_chart(plot_removal(pair, key, codes, code, sel, dmeta["title"],
+                                         "measured points · red diamond = selected point"),
+                            use_container_width=True, key=f"chart_{key}_removal")
+        with col2:
+            q_title = "Uptake qₜ vs contact time" if x == "contact_time_min" else \
+                f"Adsorption capacity vs {STANDARD_LABELS[x].split(' (')[0].lower()}"
+            st.plotly_chart(plot_capacity(pair, key, codes, code, sel, q_title, overrides),
+                            use_container_width=True, key=f"chart_{key}_capacity")
+
     src = dmeta.get("qe_source")
     if src == "calculated":
-        st.warning(f"† **Calculated qₑ, not experimentally reported.** {dmeta.get('qe_note', '')} "
-                   "Shown with hollow markers.")
+        st.warning(f"† **Calculated qₑ, not experimentally reported.** {dmeta.get('qe_note', '')}")
     elif src == "reported":
-        st.caption(f"qₑ: {dmeta.get('qe_note', 'reported in the source publication.')}")
+        st.caption(f"qₑ: {dmeta.get('qe_note', '')}")
+
+    with st.expander(f"Table — {name} ({dmeta['file']})", expanded=(x == "dose_g_L")):
+        table = pair.display_table(key, code, mass_balance=True, label_overrides=overrides)
+        table.insert(0, "", ["▶" if i == idx else "" for i in range(len(table))])
+        st.dataframe(table, use_container_width=True, hide_index=True)
+        st.caption(DERIVED_NOTE)
+    return sel
 
 
+# -----------------------------------------------------------------------------
+# Sidebar and main panel
+# -----------------------------------------------------------------------------
 def render_dataset_pair_sidebar(pair: DatasetPair):
-    """Sidebar controls for a data-only pair. Returns (selected pollutant code, compare flag)."""
+    """Sidebar controls. Returns (pollutant code, compare flag)."""
     st.sidebar.divider()
     st.sidebar.header("🧪 Pollutant")
     codes = list(pair.pollutants)
     code = st.sidebar.radio(
-        "Select pollutant:",
-        options=codes,
+        "Select pollutant:", options=codes,
         format_func=lambda c: f"{pair.pollutants[c]} ({c})",
         key=f"pollutant_{pair.pair_id}",
     )
     compare = st.sidebar.checkbox("Show all pollutants on graphs", value=False,
                                   key=f"compare_{pair.pair_id}")
+    st.sidebar.caption("Each analysis tab has its own slider for stepping through measured points.")
     return code, compare
 
 
 def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
-    """Main panel for a data-only pair."""
+    """Main panel for a data-only pair: an interactive experimental data module."""
     st.title(f"⚗️ {pair.display_name}")
-    st.markdown(f"**Adsorbent:** `{pair.meta.get('adsorbent', '')}` | "
-                f"**Pollutants:** " + ", ".join(f"`{n} ({c})`" for c, n in pair.pollutants.items()))
-    st.info(f"📊 **Data-only pair.** {pair.meta.get('status_note', '')}")
+    st.markdown(f"**Adsorbent:** `{pair.meta.get('adsorbent', '')}` | **Pollutants:** "
+                + ", ".join(f"`{n} ({c})`" for c, n in pair.pollutants.items()))
+    st.info("🔬 **Experimental data module** — explore the measured data interactively. "
+            "No prediction model has been chosen for this pair yet.")
 
     problems = pair.validate()
     if problems:
@@ -137,61 +344,63 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
 
     codes = list(pair.pollutants) if compare else [code]
 
-    tab_main, tab_support, tab_source = st.tabs([
-        "📉 Dosage–Removal (principal)",
-        "🧭 Supporting datasets",
-        "📋 Data sources & qₑ provenance",
-    ])
+    # Tab order: Dosage (central objective), the dosage graphs, then the supporting analyses.
+    analysis_keys = [k for k in pair.dataset_keys if pair.dataset_meta(k).get("x") in ANALYSES]
+    dosage_key = pair.meta.get("primary_dataset")
+    support_keys = [k for k in analysis_keys if k != dosage_key]
 
-    with tab_main:
-        st.plotly_chart(plot_dosage_removal(pair, codes), use_container_width=True)
-        st.caption(_EXPERIMENTAL_NOTE + " Dosage in g/L = dose (g) ÷ solution volume (L).")
-        for c in codes:
-            st.markdown(_conditions_caption(pair, "dosage", c))
-        st.markdown(f"#### Dosage data — {pair.pollutants[code]}")
-        st.dataframe(pair.display_table("dosage", code), use_container_width=True, hide_index=True)
-        _qe_note(pair, "dosage")
+    tab_labels = []
+    if dosage_key in analysis_keys:
+        tab_labels += [ANALYSES[pair.dataset_meta(dosage_key)["x"]]["tab"], "📈 Interactive Visualizations"]
+    tab_labels += [ANALYSES[pair.dataset_meta(k)["x"]]["tab"] for k in support_keys]
+    tab_labels += ["📋 Data Sources & qₑ Provenance"]
+    tabs = st.tabs(tab_labels)
+    t = iter(tabs)
 
-    with tab_support:
-        st.caption("Supporting experimental data for understanding adsorption behaviour. "
-                   "These variables are not prediction inputs.")
-        for key in [k for k in pair.dataset_keys if k != pair.meta.get("primary_dataset")]:
-            dmeta = pair.dataset_meta(key)
-            st.markdown(f"### {dmeta['title']}")
-            df_all = pair.load_dataset(key)
-            show_qe_plot = ("qe_mg_g" in df_all.columns and dmeta["y"] != "qe_mg_g")
-            if show_qe_plot:
-                col1, col2 = st.columns(2)
-                with col1:
-                    st.plotly_chart(plot_supporting(pair, key, codes), use_container_width=True)
-                with col2:
-                    st.plotly_chart(plot_supporting(pair, key, codes, y="qe_mg_g"),
-                                    use_container_width=True)
-            else:
-                st.plotly_chart(plot_supporting(pair, key, codes), use_container_width=True)
-            for c in codes:
-                st.markdown(_conditions_caption(pair, key, c))
-            _qe_note(pair, key)
-            with st.expander(f"Table — {pair.pollutants[code]} ({dmeta['file']})"):
-                st.dataframe(pair.display_table(key, code), use_container_width=True, hide_index=True)
-            st.markdown("---")
+    if dosage_key in analysis_keys:
+        with next(t):
+            dose_sel = _render_analysis(pair, dosage_key, code, codes)
+        with next(t):
+            st.caption("The red diamond follows the point selected in the Dosage Analysis tab. "
+                       + _NO_MODEL_NOTE)
+            col1, col2 = st.columns(2)
+            with col1:
+                st.plotly_chart(plot_removal(pair, dosage_key, codes, code, dose_sel,
+                                             "Removal % vs adsorbent dosage",
+                                             f"{pair.meta.get('adsorbent', '')} · principal dataset"),
+                                use_container_width=True, key="chart_vis_removal")
+            with col2:
+                st.plotly_chart(plot_capacity(pair, dosage_key, codes, code, dose_sel,
+                                              "Adsorption capacity vs adsorbent dosage", {}),
+                                use_container_width=True, key="chart_vis_capacity")
 
-    with tab_source:
+    for key in support_keys:
+        with next(t):
+            st.caption("Supporting experimental data for understanding adsorption behaviour — "
+                       "not a prediction input.")
+            _render_analysis(pair, key, code, codes)
+
+    with next(t):
         rows = []
         for key in pair.dataset_keys:
             dmeta = pair.dataset_meta(key)
-            df = pair.load_dataset(key)
-            counts = df["pollutant"].value_counts()
+            counts = pair.load_dataset(key)["pollutant"].value_counts()
             rows.append({
                 "Dataset": dmeta["title"],
                 "File": dmeta["file"],
                 "Role": dmeta.get("role", ""),
                 **{f"Rows – {c}": int(counts.get(c, 0)) for c in pair.pollutants},
-                "qₑ source": {"reported": "Reported", "calculated": "Calculated †"}.get(
+                "qₑ in file": {"reported": "Reported", "calculated": "Calculated †"}.get(
                     dmeta.get("qe_source"), "—"),
             })
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-        st.markdown("† Calculated values are marked in table headers and drawn with hollow markers.")
+        st.markdown(
+            "- **Reported**: qₑ as published in the source paper (filled markers).\n"
+            "- **† Calculated**: qₑ not reported in the paper; calculated by the project owner "
+            "and stored in the CSV (hollow circles).\n"
+            "- **‡ Calculated by the app**: worked out from measured values each time the page "
+            "loads, never stored (hollow diamonds). " + DERIVED_NOTE[2:]
+        )
         st.markdown(f"**Citation:** {pair.meta.get('citation', 'not recorded')}")
         st.markdown("#### Original CSV files (unchanged)")
         cols = st.columns(len(pair.dataset_keys))

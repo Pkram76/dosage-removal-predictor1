@@ -1,0 +1,6 @@
+# Project Streamlit settings
+[server]
+# OneDrive folders do not send normal file-change signals, so check files by polling
+fileWatcherType = "poll"
+# Reload automatically when code files change
+runOnSave = true

@@ -41,12 +41,22 @@ STANDARD_LABELS: Dict[str, str] = {
     "volume_mL": "Solution volume (mL)",
     "temperature_C": "Temperature (°C)",
     "contact_time_min": "Contact time (min)",
+    "ce_mass_balance_mg_L": "Cₑ – mass balance (mg/L) ‡",
+    "qe_mass_balance_mg_g": "qe – mass balance (mg/g) ‡",
 }
 
 QE_SOURCE_LABELS = {
     "reported": "qe – reported (mg/g)",
     "calculated": "qe – calculated (mg/g) †",
 }
+
+# † = calculated by the project owner and stored in the CSV file.
+# ‡ = derived by the app from the measured removal % (never stored in the CSV files).
+MASS_BALANCE_NOTE = (
+    "‡ Derived by the app from the measured removal % with the batch mass balance: "
+    "Cₑ = C₀ × (1 − R/100) and qₑ = C₀ × (R/100) ÷ D, with D in g/L. "
+    "Not stored in the CSV files."
+)
 
 
 class PairDataError(ValueError):
@@ -137,7 +147,8 @@ class DatasetPair:
         df["pollutant"] = df["pollutant"].astype(str).str.strip()
 
         if "dose_g_L" not in df.columns and {"dose_g", "volume_mL"} <= set(df.columns):
-            df["dose_g_L"] = df["dose_g"] / (df["volume_mL"] / 1000.0)
+            # Rounded to 12 decimals only to remove floating-point noise (0.1 not 0.0999999…).
+            df["dose_g_L"] = (df["dose_g"] * 1000.0 / df["volume_mL"]).round(12)
 
         if "qe_mg_g" in df.columns:
             df["qe_source"] = dmeta.get("qe_source") or "unspecified"
@@ -149,6 +160,36 @@ class DatasetPair:
         """Rows of one dataset for one pollutant code, in file order."""
         df = self.load_dataset(key)
         return df[df["pollutant"] == pollutant].reset_index(drop=True)
+
+    def column_source(self, key: str, col: str) -> str:
+        """
+        Where a column's values come from:
+          'paper'            – experimental value read from the CSV, as published
+          'calculated_owner' – calculated by the project owner, stored in the CSV
+          'calculated_app'   – calculated by this app (unit conversion or mass balance)
+        """
+        dmeta = self.dataset_meta(key)
+        file_cols = set(dmeta["columns"].values())
+        if col not in file_cols:
+            return "calculated_app"
+        if col == "qe_mg_g" and dmeta.get("qe_source") == "calculated":
+            return "calculated_owner"
+        return "paper"
+
+    def with_mass_balance(self, key: str, pollutant: str) -> pd.DataFrame:
+        """
+        Rows of one dataset for one pollutant, plus Ce and qe derived from the
+        measured removal % by the batch mass balance (same algebra as Pair 2):
+
+            Ce = C0 × (1 − R/100)        qe = C0 × (R/100) / D   (D in g/L)
+
+        Only possible when the dataset has C0, removal % and dosage in g/L.
+        """
+        df = self.load_for_pollutant(key, pollutant)
+        if {"c0_mg_L", "removal_pct", "dose_g_L"} <= set(df.columns):
+            df["ce_mass_balance_mg_L"] = df["c0_mg_L"] * (1.0 - df["removal_pct"] / 100.0)
+            df["qe_mass_balance_mg_g"] = df["c0_mg_L"] * (df["removal_pct"] / 100.0) / df["dose_g_L"]
+        return df
 
     # ----- validation -----------------------------------------------------
     def validate(self) -> List[str]:
@@ -184,9 +225,11 @@ class DatasetPair:
                     problems.append(f"{name}: plot {axis}-column '{dmeta[axis]}' not available.")
         return problems
 
-    def display_table(self, key: str, pollutant: str) -> pd.DataFrame:
+    def display_table(self, key: str, pollutant: str, mass_balance: bool = False,
+                      label_overrides: Optional[Dict[str, str]] = None) -> pd.DataFrame:
         """Dataset rows for one pollutant with readable, unit-bearing headers."""
-        df = self.load_for_pollutant(key, pollutant).drop(columns=["pollutant"])
+        df = (self.with_mass_balance(key, pollutant) if mass_balance
+              else self.load_for_pollutant(key, pollutant)).drop(columns=["pollutant"])
         if "dose_g" in df.columns and "dose_g_L" in df.columns:
             cols = [c for c in df.columns if c != "dose_g_L"]
             cols.insert(cols.index("dose_g") + 1, "dose_g_L")
@@ -196,6 +239,7 @@ class DatasetPair:
             src = df["qe_source"].iloc[0] if len(df) else "unspecified"
             renames["qe_mg_g"] = QE_SOURCE_LABELS.get(src, "qe (mg/g)")
             df = df.drop(columns=["qe_source"])
+        renames.update(label_overrides or {})
         return df.rename(columns=renames)
 
 

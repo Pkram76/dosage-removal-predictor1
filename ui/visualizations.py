@@ -34,6 +34,63 @@ COLORS = {
     'extrap_box': 'rgba(239, 68, 68, 0.08)',
 }
 
+# Legend order: experimental data first, then models, then the operating point.
+RANK_EXPERIMENTAL = 10
+RANK_MODEL = 20
+RANK_EXTRA = 30
+RANK_OPERATING = 40
+
+
+def _apply_clean_layout(
+    fig: go.Figure,
+    title: str,
+    subtitle: str,
+    x_title: str,
+    y_title: str,
+    y_range: Optional[Sequence[float]] = None,
+) -> go.Figure:
+    """Shared layout: short title + grey subtitle top-left, one tidy legend row below the plot."""
+    fig.update_layout(
+        title=dict(
+            text=f"<b>{title}</b><br><span style='font-size:12px;color:#64748B'>{subtitle}</span>",
+            x=0.0, xanchor='left', y=0.96, yanchor='top',
+            font=dict(size=15),
+        ),
+        xaxis=dict(title=x_title, gridcolor='rgba(150, 150, 150, 0.2)', zeroline=False),
+        yaxis=dict(title=y_title, gridcolor='rgba(150, 150, 150, 0.2)', zeroline=False),
+        legend=dict(
+            orientation='h',
+            yanchor='top', y=-0.17,
+            xanchor='center', x=0.5,
+            font=dict(size=11),
+            traceorder='normal',
+            bgcolor='rgba(0,0,0,0)',
+        ),
+        template='plotly_white',
+        hovermode='closest',
+        height=480,
+        margin=dict(l=60, r=20, t=75, b=105),
+    )
+    if y_range is not None:
+        fig.update_yaxes(range=list(y_range))
+    return fig
+
+
+def _operating_point_trace(x: float, y: float, label: str, hover: str, right: bool = True) -> go.Scatter:
+    """Red diamond marking the current slider condition."""
+    return go.Scatter(
+        x=[x], y=[y],
+        mode='markers+text',
+        name='Current operating point',
+        legendrank=RANK_OPERATING,
+        text=[label],
+        textposition='top right' if right else 'top left',
+        textfont=dict(size=11, color=COLORS['operating_point']),
+        marker=dict(color=COLORS['operating_point'], size=14, symbol='diamond',
+                    line=dict(color='black', width=1.5)),
+        hovertemplate=hover,
+    )
+
 
 def plot_c28_isotherms(
     system,
@@ -71,113 +128,51 @@ def plot_c28_isotherms(
 
     fig = go.Figure()
 
-    # Model curves
-    # Sips (Recommended)
-    fig.add_trace(go.Scatter(
-        x=ce_grid_zero,
-        y=qe_sips,
-        mode='lines',
-        name=f"Sips (Best Fit, R²={params['Sips']['R_squared']:.4f})",
-        line=dict(
-            color=COLORS['sips'],
-            width=3.5 if active_model == 'Sips' else 1.8,
-            dash='solid'
-        ),
-        hovertemplate="<b>Sips Model</b><br>Ce: %{x:.2f} mg/L<br>qe: %{y:.2f} mg/g<extra></extra>"
-    ))
-
-    # Freundlich
-    fig.add_trace(go.Scatter(
-        x=ce_grid_zero,
-        y=qe_freund,
-        mode='lines',
-        name=f"Freundlich (R²={params['Freundlich']['R_squared']:.4f})",
-        line=dict(
-            color=COLORS['freundlich'],
-            width=3.5 if active_model == 'Freundlich' else 1.8,
-            dash='dash'
-        ),
-        hovertemplate="<b>Freundlich Model</b><br>Ce: %{x:.2f} mg/L<br>qe: %{y:.2f} mg/g<extra></extra>"
-    ))
-
-    # Langmuir
-    fig.add_trace(go.Scatter(
-        x=ce_grid_zero,
-        y=qe_lang,
-        mode='lines',
-        name=f"Langmuir (R²={params['Langmuir']['R_squared']:.4f})",
-        line=dict(
-            color=COLORS['langmuir'],
-            width=3.5 if active_model == 'Langmuir' else 1.8,
-            dash='dot'
-        ),
-        hovertemplate="<b>Langmuir Model</b><br>Ce: %{x:.2f} mg/L<br>qe: %{y:.2f} mg/g<extra></extra>"
-    ))
-
     # Experimental observations
     fig.add_trace(go.Scatter(
         x=df_exp['Ce (mg/L)'],
         y=df_exp['qe (mg/g)'],
         mode='markers',
-        name='Experimental Observations (Cell 1)',
-        marker=dict(
-            color=COLORS['experimental'],
-            size=11,
-            symbol='circle',
-            line=dict(color='white', width=1.5)
-        ),
-        hovertemplate="<b>Experimental Point</b><br>Ce: %{x:.2f} mg/L<br>qe: %{y:.2f} mg/g<extra></extra>"
+        name='Experimental data',
+        legendrank=RANK_EXPERIMENTAL,
+        marker=dict(color=COLORS['experimental'], size=11, symbol='circle',
+                    line=dict(color='white', width=1.5)),
+        hovertemplate="<b>Experimental point</b><br>Ce: %{x:.2f} mg/L<br>qe: %{y:.2f} mg/g<extra></extra>"
     ))
+
+    # Fitted isotherms (active model drawn thicker and labelled)
+    curves = [
+        ('Sips', qe_sips, COLORS['sips'], 'solid'),
+        ('Freundlich', qe_freund, COLORS['freundlich'], 'dash'),
+        ('Langmuir', qe_lang, COLORS['langmuir'], 'dot'),
+    ]
+    for rank, (m_name, qe_curve, color, dash) in enumerate(curves):
+        is_active = (m_name == active_model)
+        fig.add_trace(go.Scatter(
+            x=ce_grid_zero,
+            y=qe_curve,
+            mode='lines',
+            name=f"{m_name} (R² = {params[m_name]['R_squared']:.4f})" + (" ◀ active" if is_active else ""),
+            legendrank=RANK_MODEL + rank,
+            line=dict(color=color, width=3.5 if is_active else 1.8, dash=dash),
+            hovertemplate=f"<b>{m_name} model</b><br>Ce: %{{x:.2f}} mg/L<br>qe: %{{y:.2f}} mg/g<extra></extra>"
+        ))
 
     # Current Operating Point indicator
     if current_ce is not None and current_qe is not None:
-        fig.add_trace(go.Scatter(
-            x=[current_ce],
-            y=[current_qe],
-            mode='markers+text',
-            name=f'Current Operating State ({active_model})',
-            text=[f"  Ce={current_ce:.2f}, qe={current_qe:.2f}"],
-            textposition='top right',
-            marker=dict(
-                color=COLORS['operating_point'],
-                size=15,
-                symbol='diamond',
-                line=dict(color='black', width=2)
-            ),
-            hovertemplate="<b>Current Operating Point</b><br>Ce: %{x:.2f} mg/L<br>qe: %{y:.2f} mg/g<extra></extra>"
+        fig.add_trace(_operating_point_trace(
+            current_ce, current_qe,
+            f"  Ce={current_ce:.2f}, qe={current_qe:.2f}",
+            "<b>Current operating point</b><br>Ce: %{x:.2f} mg/L<br>qe: %{y:.2f} mg/g<extra></extra>",
         ))
 
-    fig.update_layout(
-        title=dict(
-            text=f"<b>C28 Methylene Blue Equilibrium Isotherm Comparison</b> (Active Model: {active_model})",
-            font=dict(size=16)
-        ),
-        xaxis=dict(
-            title="<b>Equilibrium Concentration, Cₑ (mg/L)</b>",
-            gridcolor='rgba(150, 150, 150, 0.2)',
-            zeroline=True,
-            zerolinecolor='rgba(150, 150, 150, 0.4)'
-        ),
-        yaxis=dict(
-            title="<b>Adsorption Capacity, qₑ (mg/g)</b>",
-            gridcolor='rgba(150, 150, 150, 0.2)',
-            zeroline=True,
-            zerolinecolor='rgba(150, 150, 150, 0.4)'
-        ),
-        legend=dict(
-            orientation='h',
-            yanchor='bottom',
-            y=1.02,
-            xanchor='right',
-            x=1,
-            bgcolor='rgba(255, 255, 255, 0.7)'
-        ),
-        template='plotly_white',
-        hovermode='closest',
-        margin=dict(l=60, r=40, t=80, b=60)
+    return _apply_clean_layout(
+        fig,
+        title="Equilibrium isotherm",
+        subtitle=f"Methylene Blue on C28 · lines = fitted isotherms, points = experiment · active model: {active_model}",
+        x_title="Equilibrium concentration, Cₑ (mg/L)",
+        y_title="Adsorption capacity, qₑ (mg/g)",
     )
-
-    return fig
 
 
 def plot_c28_dosage_removal_curve(
@@ -211,26 +206,18 @@ def plot_c28_dosage_removal_curve(
         x=dosage_grid,
         y=rem_list,
         mode='lines',
-        name=f"Predicted Removal ({active_model}, C₀={c0:.1f} mg/L)",
+        name=f"Predicted removal ({active_model})",
+        legendrank=RANK_MODEL,
         line=dict(color=COLORS['sips'], width=3),
         hovertemplate="Dosage: %{x:.2f} g/L<br>Removal: %{y:.2f}%<extra></extra>"
     ))
 
     if current_dosage is not None and current_removal is not None:
-        fig.add_trace(go.Scatter(
-            x=[current_dosage],
-            y=[current_removal],
-            mode='markers+text',
-            name='Current Operating Condition',
-            text=[f"  D={current_dosage:.2f} g/L, R={current_removal:.1f}%"],
-            textposition='top left' if current_dosage > d_max * 0.6 else 'top right',
-            marker=dict(
-                color=COLORS['operating_point'],
-                size=14,
-                symbol='diamond',
-                line=dict(color='black', width=2)
-            ),
-            hovertemplate="<b>Current Operating Point</b><br>Dosage: %{x:.2f} g/L<br>Removal: %{y:.2f}%<extra></extra>"
+        fig.add_trace(_operating_point_trace(
+            current_dosage, current_removal,
+            f"  D={current_dosage:.2f} g/L, R={current_removal:.1f}%",
+            "<b>Current operating point</b><br>Dosage: %{x:.2f} g/L<br>Removal: %{y:.2f}%<extra></extra>",
+            right=not (current_dosage > d_max * 0.6),
         ))
 
     # Reference domain shading (0.1 to 5.0 g/L)
@@ -239,39 +226,19 @@ def plot_c28_dosage_removal_curve(
         fillcolor=COLORS['domain_box'],
         layer='below',
         line=dict(color=COLORS['domain_border'], width=1, dash='dot'),
-        annotation_text="Typical Evaluated Domain (0.1–5.0 g/L)",
-        annotation_position="bottom right"
+        annotation_text="Evaluated range 0.1–5 g/L",
+        annotation_position="bottom right",
+        annotation_font=dict(size=10, color='#15803D'),
     )
 
-    fig.update_layout(
-        title=dict(
-            text=f"<b>C28 Removal Efficiency vs. Adsorbent Dosage</b> (C₀ = {c0:.1f} mg/L)",
-            font=dict(size=15)
-        ),
-        xaxis=dict(
-            title="<b>Adsorbent Dosage, D (g/L)</b>",
-            gridcolor='rgba(150, 150, 150, 0.2)',
-            zeroline=True
-        ),
-        yaxis=dict(
-            title="<b>Pollutant Removal (%)</b>",
-            range=[0, 105],
-            gridcolor='rgba(150, 150, 150, 0.2)',
-            zeroline=True
-        ),
-        legend=dict(
-            orientation='h',
-            yanchor='bottom',
-            y=1.02,
-            xanchor='right',
-            x=1
-        ),
-        template='plotly_white',
-        hovermode='closest',
-        margin=dict(l=60, r=40, t=80, b=60)
+    return _apply_clean_layout(
+        fig,
+        title="Removal % vs adsorbent dosage",
+        subtitle=f"Methylene Blue on C28 · C₀ = {c0:.1f} mg/L · {active_model} isotherm + mass balance",
+        x_title="Adsorbent dosage, D (g/L)",
+        y_title="Removal (%)",
+        y_range=[0, 105],
     )
-
-    return fig
 
 
 def plot_silversol_removal_curves(
@@ -306,39 +273,60 @@ def plot_silversol_removal_curves(
         fillcolor=COLORS['domain_box'],
         layer='below',
         line=dict(color=COLORS['domain_border'], width=1.5, dash='dash'),
-        annotation_text="Validated Domain (5–35 g/L)",
-        annotation_position="top left"
+        annotation_text="Validated range 5–35 g/L",
+        annotation_position="top left",
+        annotation_font=dict(size=10, color='#15803D'),
     )
 
-    # Standard concentration curves (100, 300, 500 mg/L)
     conc_configs = [
-        (100.0, "C₀ = 100 mg/L", COLORS['shared_100']),
-        (300.0, "C₀ = 300 mg/L", COLORS['shared_300']),
-        (500.0, "C₀ = 500 mg/L", COLORS['shared_500']),
+        (100.0, COLORS['shared_100']),
+        (300.0, COLORS['shared_300']),
+        (500.0, COLORS['shared_500']),
     ]
 
-    for c0_val, label, col in conc_configs:
+    # Experimental observations (one legend entry toggles all points; colour = C0)
+    for i, (c0_val, col) in enumerate(conc_configs):
+        sub = df_exp[df_exp['C0 (mg/L)'] == c0_val]
+        fig.add_trace(go.Scatter(
+            x=sub['Dosage (g/L)'],
+            y=sub['Removal experimental (%)'],
+            mode='markers',
+            name="Experimental data (colour = C₀)",
+            legendgroup='experimental',
+            showlegend=(i == 0),
+            legendrank=RANK_EXPERIMENTAL,
+            marker=dict(color=col, size=12, symbol='circle', line=dict(color='black', width=1.5)),
+            hovertemplate=f"<b>Experimental, C₀ = {int(c0_val)} mg/L</b><br>Dosage: %{{x:.1f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
+        ))
+
+    # Shared model curves for the three tested C0 levels
+    for i, (c0_val, col) in enumerate(conc_configs):
         r_shared = shared_saturation((d_grid, c0_val), a, b, k)
         fig.add_trace(go.Scatter(
             x=d_grid,
             y=r_shared,
             mode='lines',
-            name=f"Shared Model: {label}",
+            name=f"Model, C₀ = {int(c0_val)} mg/L",
+            legendrank=RANK_MODEL + i,
             line=dict(color=col, width=2.5),
-            hovertemplate=f"<b>{label}</b><br>Dosage: %{{x:.2f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
+            hovertemplate=f"<b>Model, C₀ = {int(c0_val)} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
         ))
 
-        # Optional separate baseline fits
-        if show_separate_baselines and 'Separate Baselines' in params:
+    # Optional separate baseline fits (one legend entry for all three)
+    if show_separate_baselines and 'Separate Baselines' in params:
+        for i, (c0_val, col) in enumerate(conc_configs):
             sep = params['Separate Baselines'][c0_val]
             r_sep = saturation(d_grid, sep['Rmax'], sep['k'])
             fig.add_trace(go.Scatter(
                 x=d_grid,
                 y=r_sep,
                 mode='lines',
-                name=f"Separate Baseline: {label}",
+                name="Separate baselines (dotted)",
+                legendgroup='separate',
+                showlegend=(i == 0),
+                legendrank=RANK_EXTRA,
                 line=dict(color=col, width=1.5, dash='dot'),
-                hovertemplate=f"<b>Separate Baseline {label}</b><br>Dosage: %{{x:.2f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
+                hovertemplate=f"<b>Separate baseline, C₀ = {int(c0_val)} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
             ))
 
     # Custom C0 curve if different from standard levels
@@ -348,76 +336,29 @@ def plot_silversol_removal_curves(
             x=d_grid,
             y=r_custom,
             mode='lines',
-            name=f"Current C₀ = {current_c0:.1f} mg/L",
+            name=f"Model, selected C₀ = {current_c0:.0f} mg/L",
+            legendrank=RANK_EXTRA + 1,
             line=dict(color=COLORS['custom_c0'], width=3, dash='dash'),
-            hovertemplate=f"<b>Current C₀ = {current_c0:.1f} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
-        ))
-
-    # Experimental observations (Cell 4 & 5)
-    for c0_val, col in [(100.0, COLORS['shared_100']), (300.0, COLORS['shared_300']), (500.0, COLORS['shared_500'])]:
-        sub = df_exp[df_exp['C0 (mg/L)'] == c0_val]
-        fig.add_trace(go.Scatter(
-            x=sub['Dosage (g/L)'],
-            y=sub['Removal experimental (%)'],
-            mode='markers',
-            name=f"Exp Data: C₀={int(c0_val)} mg/L",
-            marker=dict(
-                color=col,
-                size=12,
-                symbol='circle',
-                line=dict(color='black', width=1.5)
-            ),
-            hovertemplate=f"<b>Exp Point (C₀={int(c0_val)})</b><br>Dosage: %{{x:.1f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
+            hovertemplate=f"<b>Model, C₀ = {current_c0:.1f} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
         ))
 
     # Current Operating Condition indicator
     if current_dosage is not None and current_removal is not None and current_c0 is not None:
-        fig.add_trace(go.Scatter(
-            x=[current_dosage],
-            y=[current_removal],
-            mode='markers+text',
-            name='Current Operating Condition',
-            text=[f"  D={current_dosage:.1f} g/L, R={current_removal:.1f}%"],
-            textposition='top left' if current_dosage > 20 else 'top right',
-            marker=dict(
-                color=COLORS['operating_point'],
-                size=15,
-                symbol='diamond',
-                line=dict(color='black', width=2)
-            ),
-            hovertemplate="<b>Current Operating Point</b><br>Dosage: %{x:.2f} g/L<br>Removal: %{y:.2f}%<extra></extra>"
+        fig.add_trace(_operating_point_trace(
+            current_dosage, current_removal,
+            f"  D={current_dosage:.1f} g/L, R={current_removal:.1f}%",
+            "<b>Current operating point</b><br>Dosage: %{x:.2f} g/L<br>Removal: %{y:.2f}%<extra></extra>",
+            right=not (current_dosage > 20),
         ))
 
-    fig.update_layout(
-        title=dict(
-            text="<b>Silversol Pb(II) Concentration-Aware Dose-Response Removal Curves</b>",
-            font=dict(size=16)
-        ),
-        xaxis=dict(
-            title="<b>Adsorbent Dosage, D (g/L)</b>",
-            gridcolor='rgba(150, 150, 150, 0.2)',
-            zeroline=True
-        ),
-        yaxis=dict(
-            title="<b>Pb(II) Removal Efficiency (%)</b>",
-            range=[0, 105],
-            gridcolor='rgba(150, 150, 150, 0.2)',
-            zeroline=True
-        ),
-        legend=dict(
-            orientation='h',
-            yanchor='bottom',
-            y=1.02,
-            xanchor='right',
-            x=1,
-            bgcolor='rgba(255, 255, 255, 0.7)'
-        ),
-        template='plotly_white',
-        hovermode='closest',
-        margin=dict(l=60, r=40, t=80, b=60)
+    return _apply_clean_layout(
+        fig,
+        title="Removal % vs adsorbent dosage",
+        subtitle="Pb(II) on nano-silversol-coated carbon · shared concentration-aware dose-response model",
+        x_title="Adsorbent dosage, D (g/L)",
+        y_title="Pb(II) removal (%)",
+        y_range=[0, 105],
     )
-
-    return fig
 
 
 def plot_silversol_capacity_curves(
@@ -447,26 +388,28 @@ def plot_silversol_capacity_curves(
         fillcolor=COLORS['domain_box'],
         layer='below',
         line=dict(color=COLORS['domain_border'], width=1.5, dash='dash'),
-        annotation_text="Validated Domain (5–35 g/L)",
-        annotation_position="top right"
+        annotation_text="Validated range 5–35 g/L",
+        annotation_position="top right",
+        annotation_font=dict(size=10, color='#15803D'),
     )
 
     conc_configs = [
-        (100.0, "C₀ = 100 mg/L", COLORS['shared_100']),
-        (300.0, "C₀ = 300 mg/L", COLORS['shared_300']),
-        (500.0, "C₀ = 500 mg/L", COLORS['shared_500']),
+        (100.0, COLORS['shared_100']),
+        (300.0, COLORS['shared_300']),
+        (500.0, COLORS['shared_500']),
     ]
 
-    for c0_val, label, col in conc_configs:
+    for i, (c0_val, col) in enumerate(conc_configs):
         rem = shared_saturation((d_grid, c0_val), a, b, k)
         qe = (c0_val * rem) / (100.0 * d_grid)
         fig.add_trace(go.Scatter(
             x=d_grid,
             y=qe,
             mode='lines',
-            name=f"Derived qₑ: {label}",
+            name=f"C₀ = {int(c0_val)} mg/L",
+            legendrank=RANK_MODEL + i,
             line=dict(color=col, width=2.5),
-            hovertemplate=f"<b>{label}</b><br>Dosage: %{{x:.2f}} g/L<br>Capacity qₑ: %{{y:.2f}} mg/g<extra></extra>"
+            hovertemplate=f"<b>C₀ = {int(c0_val)} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Capacity qₑ: %{{y:.2f}} mg/g<extra></extra>"
         ))
 
     if current_c0 is not None and not np.isclose(current_c0, [100.0, 300.0, 500.0], atol=1e-3).any():
@@ -476,57 +419,26 @@ def plot_silversol_capacity_curves(
             x=d_grid,
             y=qe_custom,
             mode='lines',
-            name=f"Current C₀ = {current_c0:.1f} mg/L",
+            name=f"Selected C₀ = {current_c0:.0f} mg/L",
+            legendrank=RANK_EXTRA,
             line=dict(color=COLORS['custom_c0'], width=3, dash='dash'),
-            hovertemplate=f"<b>Current C₀ = {current_c0:.1f} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Capacity qₑ: %{{y:.2f}} mg/g<extra></extra>"
+            hovertemplate=f"<b>C₀ = {current_c0:.1f} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Capacity qₑ: %{{y:.2f}} mg/g<extra></extra>"
         ))
 
     if current_dosage is not None and current_qe is not None:
-        fig.add_trace(go.Scatter(
-            x=[current_dosage],
-            y=[current_qe],
-            mode='markers+text',
-            name='Current Operating Condition',
-            text=[f"  D={current_dosage:.1f} g/L, qe={current_qe:.2f} mg/g"],
-            textposition='top right',
-            marker=dict(
-                color=COLORS['operating_point'],
-                size=15,
-                symbol='diamond',
-                line=dict(color='black', width=2)
-            ),
-            hovertemplate="<b>Current Operating Point</b><br>Dosage: %{x:.2f} g/L<br>Capacity qₑ: %{y:.2f} mg/g<extra></extra>"
+        fig.add_trace(_operating_point_trace(
+            current_dosage, current_qe,
+            f"  D={current_dosage:.1f} g/L, qe={current_qe:.2f} mg/g",
+            "<b>Current operating point</b><br>Dosage: %{x:.2f} g/L<br>Capacity qₑ: %{y:.2f} mg/g<extra></extra>",
         ))
 
-    fig.update_layout(
-        title=dict(
-            text="<b>Silversol Pb(II) Equilibrium Adsorption Capacity vs. Dosage</b>",
-            font=dict(size=16)
-        ),
-        xaxis=dict(
-            title="<b>Adsorbent Dosage, D (g/L)</b>",
-            gridcolor='rgba(150, 150, 150, 0.2)',
-            zeroline=True
-        ),
-        yaxis=dict(
-            title="<b>Adsorption Capacity, qₑ (mg/g)</b>",
-            gridcolor='rgba(150, 150, 150, 0.2)',
-            zeroline=True
-        ),
-        legend=dict(
-            orientation='h',
-            yanchor='bottom',
-            y=1.02,
-            xanchor='right',
-            x=1,
-            bgcolor='rgba(255, 255, 255, 0.7)'
-        ),
-        template='plotly_white',
-        hovermode='closest',
-        margin=dict(l=60, r=40, t=80, b=60)
+    return _apply_clean_layout(
+        fig,
+        title="Adsorption capacity vs adsorbent dosage",
+        subtitle="Pb(II) on nano-silversol-coated carbon · qₑ derived from predicted removal by mass balance",
+        x_title="Adsorbent dosage, D (g/L)",
+        y_title="Adsorption capacity, qₑ (mg/g)",
     )
-
-    return fig
 
 
 def plot_batch_heatmap(
