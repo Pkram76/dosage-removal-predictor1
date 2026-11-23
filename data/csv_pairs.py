@@ -43,6 +43,17 @@ STANDARD_LABELS: Dict[str, str] = {
     "contact_time_min": "Contact time (min)",
     "ce_mass_balance_mg_L": "Cₑ – mass balance (mg/L) ‡",
     "qe_mass_balance_mg_g": "qe – mass balance (mg/g) ‡",
+    "pH": "pH",
+    "run": "Run",
+    "data_status": "Data note",
+    "ce_file_mg_L": "Cₑ – from file (mg/L)",
+    "qt_model_pfo_mg_g": "qₜ – pseudo-first-order model (mg/g)",
+    "qt_model_pso_mg_g": "qₜ – pseudo-second-order model (mg/g)",
+    "qt_model_ipd_mg_g": "qₜ – intraparticle diffusion model (mg/g)",
+    "qe_model_langmuir_mg_g": "qₑ – Langmuir model (mg/g)",
+    "qe_model_freundlich_mg_g": "qₑ – Freundlich model (mg/g)",
+    "qe_model_toth_mg_g": "qₑ – Toth model (mg/g)",
+    "qe_model_koble_corrigan_mg_g": "qₑ – Koble–Corrigan model (mg/g)",
 }
 
 QE_SOURCE_LABELS = {
@@ -57,6 +68,10 @@ MASS_BALANCE_NOTE = (
     "Cₑ = C₀ × (1 − R/100) and qₑ = C₀ × (R/100) ÷ D, with D in g/L. "
     "Not stored in the CSV files."
 )
+
+
+# Columns that hold notes rather than numbers (kept and shown, never used in calculations).
+TEXT_COLUMNS = ("data_status",)
 
 
 class PairDataError(ValueError):
@@ -144,7 +159,22 @@ class DatasetPair:
             )
 
         df = raw.rename(columns={c: col_map[_norm(c)] for c in raw.columns})
-        df["pollutant"] = df["pollutant"].astype(str).str.strip()
+
+        # Rows that only carry a grid for model curves (no measured value) are skipped.
+        skip_cols = [c for c in dmeta.get("skip_rows_missing", []) if c in df.columns]
+        if skip_cols:
+            df = df.dropna(subset=skip_cols).reset_index(drop=True)
+
+        # Single-pollutant pairs have no pollutant column in their files.
+        if "pollutant" in df.columns:
+            df["pollutant"] = df["pollutant"].astype(str).str.strip()
+        else:
+            df.insert(0, "pollutant", next(iter(self.pollutants)))
+
+        # Fixed experimental conditions stated in the paper rather than in the file.
+        for col, value in dmeta.get("constants", {}).items():
+            if col not in df.columns:
+                df[col] = value
 
         if "dose_g_L" not in df.columns and {"dose_g", "volume_mL"} <= set(df.columns):
             # Rounded to 12 decimals only to remove floating-point noise (0.1 not 0.0999999…).
@@ -166,10 +196,13 @@ class DatasetPair:
         Where a column's values come from:
           'paper'            – experimental value read from the CSV, as published
           'calculated_owner' – calculated by the project owner, stored in the CSV
+          'paper_conditions' – fixed condition stated in the paper text (pair.json "constants")
           'calculated_app'   – calculated by this app (unit conversion or mass balance)
         """
         dmeta = self.dataset_meta(key)
         file_cols = set(dmeta["columns"].values())
+        if col in dmeta.get("constants", {}) and col not in file_cols:
+            return "paper_conditions"
         if col not in file_cols:
             return "calculated_app"
         if col == "qe_mg_g" and dmeta.get("qe_source") == "calculated":
@@ -204,7 +237,8 @@ class DatasetPair:
                 problems.append(str(exc))
                 continue
             name = f"{dmeta['file']}"
-            if df.isna().any().any():
+            text_cols = [c for c in TEXT_COLUMNS if c in df.columns]
+            if df.drop(columns=text_cols).isna().any().any():
                 problems.append(f"{name}: contains empty cells.")
             unknown = sorted(set(df["pollutant"]) - known)
             if unknown:
@@ -212,7 +246,7 @@ class DatasetPair:
             absent = sorted(known - set(df["pollutant"]))
             if absent:
                 problems.append(f"{name}: no rows for pollutant(s) {absent}.")
-            numeric = [c for c in df.columns if c not in ("pollutant", "qe_source")]
+            numeric = [c for c in df.columns if c not in ("pollutant", "qe_source", *TEXT_COLUMNS)]
             for c in numeric:
                 if not pd.api.types.is_numeric_dtype(df[c]):
                     problems.append(f"{name}: column '{c}' is not numeric.")
@@ -230,6 +264,7 @@ class DatasetPair:
         """Dataset rows for one pollutant with readable, unit-bearing headers."""
         df = (self.with_mass_balance(key, pollutant) if mass_balance
               else self.load_for_pollutant(key, pollutant)).drop(columns=["pollutant"])
+        df = df.drop(columns=[c for c in TEXT_COLUMNS if c in df.columns])  # notes stay in the file
         if "dose_g" in df.columns and "dose_g_L" in df.columns:
             cols = [c for c in df.columns if c != "dose_g_L"]
             cols.insert(cols.index("dose_g") + 1, "dose_g_L")

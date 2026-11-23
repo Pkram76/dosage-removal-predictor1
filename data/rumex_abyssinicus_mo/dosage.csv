@@ -1,0 +1,6 @@
+adsorbent_dose_g_per_100mL,removal_efficiency_percent,qe_mg_g,data_status
+0.1,68.1,13.62,reported
+0.15,86.0,11.467,interpolated
+0.2,94.0,9.4,interpolated
+0.25,97.0,7.76,interpolated
+0.3,98.4,6.56,reported

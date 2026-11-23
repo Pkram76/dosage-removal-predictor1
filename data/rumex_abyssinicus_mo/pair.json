@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "pair_id": "rumex_abyssinicus_mo",
+  "pair_number": 4,
+  "display_name": "Methyl Orange on Rumex abyssinicus Biosorbent",
+  "adsorbent": "Rumex abyssinicus stem biosorbent (powdered, no activation)",
+  "status": "surrogate",
+  "status_note": "The paper gives no regression equation, so removal % is predicted with a quadratic surrogate fitted separately to each one-variable study (dosage, initial concentration, contact time). Each surrogate is valid only inside its measured range, with the other conditions held at the paper's optimum.",
+  "citation": "Abewaa M, Adino E, Mengistu A. Preparation of Rumex abyssinicus based biosorbent for the removal of methyl orange from aqueous solution. Heliyon. 2023;9(12):e22447. doi:10.1016/j.heliyon.2023.e22447",
+  "pollutant_column": null,
+  "pollutants": {
+    "MO": {
+      "name": "Methyl Orange"
+    }
+  },
+  "reported_optimum": {
+    "pH": 6,
+    "contact_time_min": 60,
+    "c0_mg_L": 20,
+    "dose_g_per_100mL": 0.2,
+    "removal_pct": 98.5,
+    "source": "Abstract and Section 3.2 of the paper"
+  },
+  "primary_dataset": "dosage",
+  "datasets": {
+    "dosage": {
+      "file": "dosage.csv",
+      "role": "primary",
+      "title": "Removal % vs adsorbent dosage",
+      "x": "dose_g_L",
+      "y": "removal_pct",
+      "columns": {
+        "adsorbent_dose_g_per_100mL": "dose_g",
+        "removal_efficiency_percent": "removal_pct",
+        "qe_mg_g": "qe_mg_g",
+        "data_status": "data_status"
+      },
+      "constants": {
+        "c0_mg_L": 20,
+        "volume_mL": 100,
+        "pH": 6,
+        "contact_time_min": 60
+      },
+      "constants_note": "C₀ 20 mg/L and 100 mL are confirmed by the qₑ column (qₑ = C₀ × (R/100) × V / m matches exactly). pH 6 and 60 min are assumed to be the paper's optimum; to be confirmed by the owner.",
+      "qe_source": "calculated",
+      "qe_note": "qₑ supplied in the file; it equals the mass balance at C₀ 20 mg/L and 100 mL exactly."
+    },
+    "concentration": {
+      "file": "concentration.csv",
+      "role": "supporting",
+      "title": "Removal % vs initial concentration",
+      "x": "c0_mg_L",
+      "y": "removal_pct",
+      "columns": {
+        "initial_concentration_mg_L": "c0_mg_L",
+        "removal_efficiency_percent": "removal_pct",
+        "qe_mg_g": "qe_mg_g",
+        "ce_mg_L": "ce_file_mg_L",
+        "data_status": "data_status"
+      },
+      "constants": {
+        "dose_g": 0.2,
+        "volume_mL": 100,
+        "pH": 6,
+        "contact_time_min": 60
+      },
+      "constants_note": "Adsorbent 0.2 g/100 mL (2 g/L), pH 6, 60 min (paper Section 2.5).",
+      "qe_source": "calculated",
+      "qe_note": "qₑ supplied in the file; it equals the mass balance at 2 g/L exactly."
+    },
+    "contact_time": {
+      "file": "contact_time.csv",
+      "role": "supporting",
+      "title": "Removal % vs contact time",
+      "x": "contact_time_min",
+      "y": "removal_pct",
+      "columns": {
+        "contact_time_min": "contact_time_min",
+        "removal_efficiency_percent": "removal_pct",
+        "qt_pseudo_first_order_mg_g": "qt_model_pfo_mg_g",
+        "qt_pseudo_second_order_mg_g": "qt_model_pso_mg_g",
+        "qt_intraparticle_diffusion_mg_g": "qt_model_ipd_mg_g",
+        "data_status": "data_status"
+      },
+      "constants": {
+        "c0_mg_L": 20,
+        "dose_g": 0.2,
+        "volume_mL": 100,
+        "pH": 6
+      },
+      "constants_note": "C₀ 20 mg/L, 0.2 g/100 mL, pH 6 (paper, kinetics study: other parameters held at optimum). The qₜ columns are kinetic-model values from the paper's constants, not measurements.",
+      "qe_source": null,
+      "qe_note": "No measured qₜ in this file; the three qₜ columns are model outputs."
+    },
+    "isotherm": {
+      "file": "isotherm.csv",
+      "role": "supporting",
+      "title": "Equilibrium isotherm (qe vs Ce)",
+      "x": "ce_mg_L",
+      "y": "qe_mg_g",
+      "columns": {
+        "ce_mg_L": "ce_mg_L",
+        "qe_experimental_mg_g": "qe_mg_g",
+        "qe_Langmuir_mg_g": "qe_model_langmuir_mg_g",
+        "qe_Freundlich_mg_g": "qe_model_freundlich_mg_g",
+        "qe_Toth_mg_g": "qe_model_toth_mg_g",
+        "qe_KobleCorrigan_mg_g": "qe_model_koble_corrigan_mg_g",
+        "data_status": "data_status"
+      },
+      "skip_rows_missing": [
+        "qe_mg_g"
+      ],
+      "skip_note": "45 rows give a Cₑ grid for model curves but contain no qₑ values; they are kept in the file but not plotted.",
+      "qe_source": "reported",
+      "qe_note": "(Cₑ, qₑ) points derived from the paper's concentration study (Fig. 8). Model columns are the paper's isotherm models evaluated at those Cₑ values."
+    },
+    "bbd_runs": {
+      "file": "bbd_runs_table4.csv",
+      "role": "reference",
+      "title": "Box–Behnken runs",
+      "x": null,
+      "y": "removal_pct",
+      "columns": {
+        "run": "run",
+        "pH": "pH",
+        "dye_conc_mg_L": "c0_mg_L",
+        "dose_g_per_100mL": "dose_g",
+        "contact_time_min": "contact_time_min",
+        "removal_percent": "removal_pct"
+      },
+      "constants": {
+        "volume_mL": 100
+      },
+      "provenance": "Transcribed by Claude from Table 4 of the paper (PMC10716519) on 23 Nov 2026; not supplied by the project owner.",
+      "qe_source": null,
+      "qe_note": "Removal % only.",
+      "reference_note": "Not used for the surrogate. A full 4-factor quadratic (pH, C₀, dose, time; 15 terms) fitted to these 30 runs gives R² 0.84 but leave-one-out R² only 0.14, and predicts 81 % at the reported optimum (paper: 98.5 %). The runs also disagree with the paper's one-variable dosage study (e.g. at pH 6, C₀ 20 mg/L, 60 min: 82.95 % here vs 68.1 % in the dosage data at 0.1 g/100 mL; 63.47 % vs 98.4 % at 0.3 g/100 mL), and the reported optimum condition itself does not appear among the runs."
+    }
+  },
+  "surrogates": [
+    {
+      "dataset": "dosage",
+      "x": "dose_g_L",
+      "y": "removal_pct",
+      "form": "quadratic",
+      "label": "Dosage surrogate (principal)"
+    },
+    {
+      "dataset": "concentration",
+      "x": "c0_mg_L",
+      "y": "removal_pct",
+      "form": "quadratic",
+      "label": "Initial-concentration surrogate"
+    },
+    {
+      "dataset": "contact_time",
+      "x": "contact_time_min",
+      "y": "removal_pct",
+      "form": "quadratic",
+      "label": "Contact-time surrogate"
+    }
+  ]
+}

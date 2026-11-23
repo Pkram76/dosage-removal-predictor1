@@ -27,6 +27,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from data.csv_pairs import DatasetPair, STANDARD_LABELS, QE_SOURCE_LABELS
+from models.quadratic_surrogate import build_surrogates
+from ui.surrogate_view import render_surrogate_tab, render_reference_tab
 from ui.visualizations import (
     RANK_EXPERIMENTAL, RANK_EXTRA, _apply_clean_layout, _operating_point_trace,
 )
@@ -116,6 +118,26 @@ def _add_selected(fig: go.Figure, xval: float, yval: float, x_max: float, text: 
     fig.data[-1].name = "Selected point"
 
 
+_MODEL_DASH = ["dash", "dot", "dashdot", "longdash"]
+
+
+def _model_traces(pair, df, code, x, prefix):
+    """Model values supplied in the file (columns qe_model_* / qt_model_*), drawn as dashed lines."""
+    cols = [c for c in df.columns if c.startswith(prefix)]
+    d = df.sort_values(x)
+    traces = []
+    for i, col in enumerate(cols):
+        label = STANDARD_LABELS.get(col, col).replace(" (mg/g)", "")
+        traces.append(go.Scatter(
+            x=d[x], y=d[col], mode="lines+markers", name=f"{label} (paper constants)",
+            legendrank=RANK_EXTRA + 1 + i,
+            line=dict(color="#94A3B8", width=1.5, dash=_MODEL_DASH[i % len(_MODEL_DASH)]),
+            marker=dict(size=5, color="#94A3B8"),
+            hovertemplate=f"<b>{label}</b><br>x: %{{x:.4g}}<br>q: %{{y:.4g}} mg/g<extra></extra>",
+        ))
+    return traces
+
+
 # -----------------------------------------------------------------------------
 # Figures
 # -----------------------------------------------------------------------------
@@ -148,6 +170,8 @@ def plot_capacity(pair, key, codes, code, sel, title, overrides) -> go.Figure:
         if "qe_mass_balance_mg_g" in df.columns and not owner_calc:
             fig.add_trace(_series(pair, df, c, x, "qe_mass_balance_mg_g", f"{name} – mass balance ‡",
                                   hollow=True, symbol="diamond-open", rank=RANK_EXTRA))
+        for tr in _model_traces(pair, df, c, x, "qt_model_"):
+            fig.add_trace(tr)
     y_sel = "qe_mg_g" if has_file_qe else "qe_mass_balance_mg_g"
     if sel is not None and y_sel in sel:
         _add_selected(fig, sel[x], sel[y_sel], pair.load_dataset(key)[x].max(), f"q={sel[y_sel]:.4g}")
@@ -166,8 +190,11 @@ def plot_capacity(pair, key, codes, code, sel, title, overrides) -> go.Figure:
 def plot_isotherm(pair, key, codes, code, sel, overlay_conc: bool) -> go.Figure:
     fig = go.Figure()
     for c in codes:
-        fig.add_trace(_series(pair, pair.load_for_pollutant(key, c), c, "ce_mg_L", "qe_mg_g",
+        df_iso = pair.load_for_pollutant(key, c)
+        fig.add_trace(_series(pair, df_iso, c, "ce_mg_L", "qe_mg_g",
                               f"{pair.pollutants[c]} – isotherm (reported)"))
+        for tr in _model_traces(pair, df_iso, c, "ce_mg_L", "qe_model_"):
+            fig.add_trace(tr)
         if overlay_conc and "concentration" in pair.dataset_keys:
             dc = pair.with_mass_balance("concentration", c)
             if "ce_mass_balance_mg_L" in dc.columns:
@@ -239,7 +266,7 @@ def _cards(pair, key, code, df, idx, x, overrides):
 def _conditions(pair, key, code, x) -> str:
     df = pair.load_for_pollutant(key, code)
     parts = []
-    for col in ("c0_mg_L", "dose_g_L", "dose_g", "volume_mL", "temperature_C", "contact_time_min"):
+    for col in ("c0_mg_L", "dose_g_L", "dose_g", "volume_mL", "pH", "temperature_C", "contact_time_min"):
         if col in df.columns and col != x and df[col].nunique() == 1:
             parts.append(f"{STANDARD_LABELS[col].split(' (')[0]} {df[col].iloc[0]:g}"
                          f"{' ' + STANDARD_LABELS[col].split('(')[-1].rstrip(')') if '(' in STANDARD_LABELS[col] else ''}")
@@ -291,7 +318,7 @@ def _render_analysis(pair, key, code, codes) -> Optional[pd.Series]:
                             use_container_width=True, key=f"chart_{key}_removal")
         with col2:
             q_title = "Uptake qₜ vs contact time" if x == "contact_time_min" else \
-                f"Adsorption capacity vs {STANDARD_LABELS[x].split(' (')[0].lower()}"
+                f"Adsorption capacity vs {STANDARD_LABELS[x].split(' (')[0][:1].lower() + STANDARD_LABELS[x].split(' (')[0][1:]}"
             st.plotly_chart(plot_capacity(pair, key, codes, code, sel, q_title, overrides),
                             use_container_width=True, key=f"chart_{key}_capacity")
 
@@ -333,8 +360,12 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
     st.title(f"⚗️ {pair.display_name}")
     st.markdown(f"**Adsorbent:** `{pair.meta.get('adsorbent', '')}` | **Pollutants:** "
                 + ", ".join(f"`{n} ({c})`" for c, n in pair.pollutants.items()))
-    st.info("🔬 **Experimental data module** — explore the measured data interactively. "
-            "No prediction model has been chosen for this pair yet.")
+    surrogates = build_surrogates(pair) if pair.meta.get("surrogates") else []
+    if surrogates:
+        st.info(f"🎚️ **Quadratic surrogate pair.** {pair.meta.get('status_note', '')}")
+    else:
+        st.info("🔬 **Experimental data module** — explore the measured data interactively. "
+                "No prediction model has been chosen for this pair yet.")
 
     problems = pair.validate()
     if problems:
@@ -349,13 +380,20 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
     dosage_key = pair.meta.get("primary_dataset")
     support_keys = [k for k in analysis_keys if k != dosage_key]
 
-    tab_labels = []
+    reference_keys = [k for k in pair.dataset_keys if pair.dataset_meta(k).get("role") == "reference"]
+
+    tab_labels = ["🎚️ Surrogate Predictor"] if surrogates else []
     if dosage_key in analysis_keys:
         tab_labels += [ANALYSES[pair.dataset_meta(dosage_key)["x"]]["tab"], "📈 Interactive Visualizations"]
     tab_labels += [ANALYSES[pair.dataset_meta(k)["x"]]["tab"] for k in support_keys]
+    tab_labels += ["🧮 " + pair.dataset_meta(k)["title"] for k in reference_keys]
     tab_labels += ["📋 Data Sources & qₑ Provenance"]
     tabs = st.tabs(tab_labels)
     t = iter(tabs)
+
+    if surrogates:
+        with next(t):
+            render_surrogate_tab(pair, surrogates)
 
     if dosage_key in analysis_keys:
         with next(t):
@@ -376,9 +414,11 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
 
     for key in support_keys:
         with next(t):
-            st.caption("Supporting experimental data for understanding adsorption behaviour — "
-                       "not a prediction input.")
             _render_analysis(pair, key, code, codes)
+
+    for key in reference_keys:
+        with next(t):
+            render_reference_tab(pair, key)
 
     with next(t):
         rows = []
@@ -396,10 +436,8 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
         st.markdown(
             "- **Reported**: qₑ as published in the source paper (filled markers).\n"
-            "- **† Calculated**: qₑ not reported in the paper; calculated by the project owner "
-            "and stored in the CSV (hollow circles).\n"
-            "- **‡ Calculated by the app**: worked out from measured values each time the page "
-            "loads, never stored (hollow diamonds). " + DERIVED_NOTE[2:]
+            "- **† Calculated**: qₑ not reported in the paper; calculated "
+            "and stored in the CSV (hollow circles)."
         )
         st.markdown(f"**Citation:** {pair.meta.get('citation', 'not recorded')}")
         st.markdown("#### Original CSV files (unchanged)")

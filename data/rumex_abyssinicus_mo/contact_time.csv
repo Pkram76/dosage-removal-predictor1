@@ -1,0 +1,6 @@
+contact_time_min,removal_efficiency_percent,qt_pseudo_first_order_mg_g,qt_pseudo_second_order_mg_g,qt_intraparticle_diffusion_mg_g,data_status
+30,25.2,16.41,14.579,4.903,reported
+45,80.0,16.41,14.593,5.297,interpolated
+60,98.6,16.41,14.6,5.629,reported
+75,98.0,16.41,14.604,5.921,interpolated (post-equilibrium)
+90,97.2,16.41,14.606,6.186,interpolated (post-equilibrium)

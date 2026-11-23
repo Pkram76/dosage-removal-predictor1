@@ -1,0 +1,6 @@
+initial_concentration_mg_L,removal_efficiency_percent,qe_mg_g,ce_mg_L,data_status
+10,52.5,2.625,4.75,reported
+15,84.0,6.3,2.4,interpolated
+20,98.7,9.87,0.26,reported
+25,89.0,11.125,2.75,interpolated (decline above 20)
+30,79.0,11.85,6.3,interpolated (decline above 20)

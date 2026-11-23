@@ -44,6 +44,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 | 1 | C28 – Methylene Blue | `data/c28_data.py`, `models/c28_system.py` | Verified model (isotherm route) |
 | 2 | Silversol – Pb(II) | `data/silversol_data.py`, `models/silversol_system.py` | Verified model (dose-response route) |
 | 3 | Oak cupule AC – Crystal Violet & Naphthol Blue Black | `data/oak_cupule_cv_nbb/` | Data-only |
+| 4 | Rumex abyssinicus – Methyl Orange (Abewaa et al., Heliyon 2023) | `data/rumex_abyssinicus_mo/`, `models/quadratic_surrogate.py` | Quadratic surrogate (owner's choice, 23 Nov 2026) |
 
 ### Adding a new pair (data-only)
 1. Create `data/<adsorbent>_<pollutants>/` and copy the owner's CSV files in **unchanged**.
@@ -57,8 +58,22 @@ Notes for Claude (and any coding assistant) working in this folder.
   dosage.csv reported qe is 0–13 % below mass-balance qe; CV isotherm.csv disagrees
   with concentration.csv at high Ce (660 vs 471 mg/g near Ce ≈ 35) — owner to check source.
 
+### Pair 4 notes (quadratic surrogate)
+- Paper has a BBD optimisation but no regression equation. Owner chose a quadratic surrogate,
+  "reasonably close to reported values while interactive".
+- Implemented as three separate 1-variable quadratics (dosage = principal, C0, contact time),
+  each fitted to the owner's CSV study, sliders limited to the measured range.
+- A 4-factor quadratic on the paper's Table 4 (`bbd_runs_table4.csv`, transcribed by Claude)
+  was rejected: LOO R² 0.14 and 81 % at the reported 98.5 % optimum; Table 4 also contradicts
+  the paper's one-variable dosage graph.
+- Contact-time quadratic exceeds 100 % (62–84 min); the app caps display at 100 % with a warning.
+- Owner asked (23 Nov) to hide in the app: the "not a prediction input" captions, the Table 4
+  transcription note, the ‡ bullet and "by the project owner" in the Data Sources tab.
+  The owner's "reported/interpolated" `data_status` column stays in the files but is hidden.
+- Dosage-study pH 6 / 60 min are assumed (paper optimum); C0 20 mg/L and 100 mL are confirmed by qe.
+
 ## Running things
-- Tests: `python -m pytest -q` (71 tests). Run them after every code change.
+- Tests: `python -m pytest -q` (85 tests). Run them after every code change.
 - App: `streamlit run app.py`
 - Owner's machine: Windows, Python 3.11, folder inside OneDrive (git lock files can
   clash with OneDrive sync — retry if git reports a lock).
