@@ -76,7 +76,11 @@ def render_domain_status(warnings: List[str]):
     """Render domain validation and extrapolation warnings."""
     if warnings:
         for w in warnings:
-            st.warning(f"⚠️ **Domain Warning:** {w}")
+            if w.startswith("Caution:"):
+                # Silversol (Pair 2) messages: shown as a note (owner's wording, 24 Nov 2026)
+                st.warning(f"⚠️ **Note:** {w[len('Caution:'):].lstrip()}")
+            else:
+                st.warning(f"⚠️ **Domain Warning:** {w}")
     else:
         st.success("✅ **Operating condition is within the experimentally evaluated domain.**")
 
