@@ -34,7 +34,7 @@ from ui.visualizations import (
 )
 
 _POLLUTANT_COLORS = ["#7C3AED", "#0F766E", "#B45309", "#BE123C"]
-_NO_MODEL_NOTE = "Measured points only — no model fitted, nothing interpolated between points."
+_NO_MODEL_NOTE = "Measured points only."
 
 DERIVED_NOTE = (
     "‡ Calculated by the app from the measured values (not stored in the CSV files). "
