@@ -364,8 +364,7 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
     if surrogates:
         st.info(f"🎚️ **Quadratic surrogate pair.** {pair.meta.get('status_note', '')}")
     else:
-        st.info("🔬 **Experimental data module** — explore the measured data interactively. "
-                "No prediction model has been chosen for this pair yet.")
+        st.info("🔬 **Experimental data module**")
 
     problems = pair.validate()
     if problems:
