@@ -37,6 +37,11 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Stages 1–5 (engine extraction, data, unit tests, notebook parity) done.
 - Stage 6 (Streamlit app: `app.py`, `ui/`) built.
 - Full history and every benchmark number: `handoff/PROJECT_KNOWLEDGE_ARCHIVE.md`.
+- Working branch: **`all-pairs`** (owner, 27 Nov 2026) holds Pairs 1–4; add every future pair here.
+  `feature/pair3-oak-cupule` and `feature/pair4-rumex-mo` are contained in it and kept as history.
+- The C28 reference notebook in the root has an old local edit; owner decided (27 Nov 2026) to
+  keep it as is. Leave it uncommitted and untouched; the pristine copy is in `.notebooks_backup/`.
+- Deployment target: Streamlit Community Cloud, branch `all-pairs`, main file `app.py`.
 
 ## Pairs
 | # | Pair | Where | Status |
