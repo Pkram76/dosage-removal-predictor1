@@ -78,8 +78,11 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Dosage-study pH 6 / 60 min are assumed (paper optimum); C0 20 mg/L and 100 mL are confirmed by qe.
 
 ## Running things
-- Tests: `python -m pytest -q` (85 tests). Run them after every code change.
-- App: `streamlit run app.py`
+- Tests: `python -m pytest -q` (85 tests; `pytest.ini` limits collection to `tests/`).
+  Run them after every code change. Test-only packages: `requirements-dev.txt`.
+- App: `streamlit run app.py`; on the owner's laptop double-click `run_app.bat`, which also
+  turns on polling + reload-on-save (needed for OneDrive) for that run only.
+  There is deliberately no `.streamlit/config.toml`, so the cloud uses Streamlit defaults.
 - Owner's machine: Windows, Python 3.11, folder inside OneDrive (git lock files can
   clash with OneDrive sync — retry if git reports a lock).
 
@@ -88,6 +91,9 @@ Notes for Claude (and any coding assistant) working in this folder.
   gives Qs = 216.1004379 vs the notebook's 216.100429 and fails `test_cell7_...` at 5 places.
   Scientific libraries are therefore **pinned exactly** in `requirements.txt` to the versions
   the notebooks were verified with. Don't upgrade them without re-running parity tests.
+- `requirements.txt` also pins `streamlit==1.67.0` and `plotly==7.1.0` (owner's laptop,
+  28 Nov 2026), because unpinned Streamlit releases have broken Community Cloud apps.
+  Deploy with **Python 3.11** (Advanced settings; cannot be changed without redeploying).
 
 ## Ideas queued (owner to prioritise)
 - Adjusted R² and AIC/AICc for fair model comparison (2 vs 3 parameters on 6 points).

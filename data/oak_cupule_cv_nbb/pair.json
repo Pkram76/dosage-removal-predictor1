@@ -6,7 +6,7 @@
   "adsorbent": "Oak cupule activated carbon",
   "status": "data_only",
   "status_note": "Data-only: no prediction model has been chosen for this pair yet. The dosage–removal data will be examined first and a modelling approach decided jointly before any prediction is added.",
-  "citation": "Source publication not yet recorded in pair.json.",
+  "citation": "",
   "pollutant_column": "dye",
   "pollutants": {
     "CV": {"name": "Crystal Violet"},

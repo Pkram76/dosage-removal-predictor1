@@ -438,7 +438,8 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
             "- **† Calculated**: qₑ not reported in the paper; calculated "
             "and stored in the CSV (hollow circles)."
         )
-        st.markdown(f"**Citation:** {pair.meta.get('citation', 'not recorded')}")
+        if pair.meta.get("citation"):
+            st.markdown(f"**Citation:** {pair.meta['citation']}")
         st.markdown("#### Original CSV files (unchanged)")
         cols = st.columns(len(pair.dataset_keys))
         for col, key in zip(cols, pair.dataset_keys):
