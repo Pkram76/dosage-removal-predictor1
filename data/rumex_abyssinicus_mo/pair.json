@@ -41,7 +41,7 @@
         "pH": 6,
         "contact_time_min": 60
       },
-      "constants_note": "C₀ 20 mg/L and 100 mL are confirmed by the qₑ column (qₑ = C₀ × (R/100) × V / m matches exactly). pH 6 and 60 min are assumed to be the paper's optimum; to be confirmed by the owner.",
+      "constants_note": "C₀ 20 mg/L and 100 mL are confirmed by the qₑ column (qₑ = C₀ × (R/100) × V / m matches exactly). pH 6 and 60 min (the paper's optimum) confirmed by the owner, 28 Nov 2026.",
       "qe_source": "calculated",
       "qe_note": "qₑ supplied in the file; it equals the mass balance at C₀ 20 mg/L and 100 mL exactly."
     },

@@ -62,6 +62,8 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Pair 3 data notes: three files give dose in g (100 mL), `fourth_variable.csv` gives g/L;
   dosage.csv reported qe is 0–13 % below mass-balance qe; CV isotherm.csv disagrees
   with concentration.csv at high Ce (660 vs 471 mg/g near Ce ≈ 35) — owner to check source.
+- Pair 3 has no citation on purpose (owner, 28 Nov 2026: exact source not available; do not
+  add a guessed one). The app hides the Citation line while `citation` is empty.
 
 ### Pair 4 notes (quadratic surrogate)
 - Paper has a BBD optimisation but no regression equation. Owner chose a quadratic surrogate,
@@ -75,7 +77,8 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Owner asked (23 Nov) to hide in the app: the "not a prediction input" captions, the Table 4
   transcription note, the ‡ bullet and "by the project owner" in the Data Sources tab.
   The owner's "reported/interpolated" `data_status` column stays in the files but is hidden.
-- Dosage-study pH 6 / 60 min are assumed (paper optimum); C0 20 mg/L and 100 mL are confirmed by qe.
+- Dosage-study pH 6 / 60 min confirmed by the owner (28 Nov 2026); C0 20 mg/L and 100 mL are confirmed by qe.
+  The Pair 4 CSV values come from the owner's extraction of the paper and are taken as correct.
 
 ## Running things
 - Tests: `python -m pytest -q` (85 tests; `pytest.ini` limits collection to `tests/`).
