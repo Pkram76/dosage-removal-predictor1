@@ -6,7 +6,7 @@
   "adsorbent": "Forsterite nanoparticles (Mg₂SiO₄)",
   "status": "data_only",
   "status_note": "Interactive experimental data module.",
-  "citation": "",
+  "citation": "Magdy A, Mostafa MR, Moustafa SA, Mohamed GG, Fouad OA. Kinetics and adsorption isotherms studies for the effective removal of Evans blue dye from an aqueous solution utilizing forsterite nanoparticles. Sci Rep. 2024;14:24392. doi:10.1038/s41598-024-73697-x",
   "pollutant_column": null,
   "pollutants": {
     "EBD": {
@@ -53,7 +53,8 @@
         "derivation",
         "notes"
       ],
-      "qe_source": "file"
+      "qe_source": "file",
+      "qe_provenance": "calculated"
     },
     "concentration": {
       "file": "1_initial_concentration_isotherm.csv",
@@ -97,7 +98,8 @@
         "derivation",
         "notes"
       ],
-      "qe_source": "file"
+      "qe_source": "file",
+      "qe_provenance": "calculated"
     },
     "contact_time": {
       "file": "4_contact_time_kinetics.csv",
@@ -181,7 +183,8 @@
         "derivation",
         "notes"
       ],
-      "qe_source": "file"
+      "qe_source": "file",
+      "qe_provenance": "calculated"
     },
     "agitation": {
       "file": "5_agitation_speed.csv",
@@ -221,7 +224,8 @@
         "derivation",
         "notes"
       ],
-      "qe_source": "file"
+      "qe_source": "file",
+      "qe_provenance": "calculated"
     },
     "isotherm": {
       "file": "1_initial_concentration_isotherm.csv",
@@ -268,7 +272,8 @@
         "extra_value",
         "extra_unit"
       ],
-      "qe_source": "file"
+      "qe_source": "file",
+      "qe_provenance": "reported"
     },
     "rl": {
       "file": "1_initial_concentration_isotherm.csv",

@@ -49,6 +49,24 @@ class TestPair5Files(unittest.TestCase):
         self.assertEqual(_pair5().validate(), [])
 
 
+class TestPair5Provenance(unittest.TestCase):
+
+    def test_qe_provenance_labels_and_citation(self):
+        pair = _pair5()
+        for key in ("dosage", "concentration", "ph", "agitation"):
+            self.assertEqual(pair.dataset_meta(key)["qe_provenance"], "calculated", key)
+        self.assertEqual(pair.dataset_meta("isotherm")["qe_provenance"], "reported")
+        self.assertIn("10.1038/s41598-024-73697-x", pair.meta["citation"])
+
+    def test_calculated_qe_matches_mass_balance(self):
+        """Files' qe = C0 × R/100 ÷ D (to the 2 decimals stored), confirming 'calculated'."""
+        pair = _pair5()
+        for key in ("dosage", "concentration", "ph", "agitation"):
+            df = pair.load_dataset(key)
+            np.testing.assert_allclose(df["qe_mg_g"], df["c0_mg_L"] * df["removal_pct"] / 100 / df["dose_g_L"],
+                                       atol=0.006, err_msg=key)
+
+
 class TestPair5Studies(unittest.TestCase):
 
     def setUp(self):

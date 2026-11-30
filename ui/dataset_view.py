@@ -505,15 +505,22 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
                 "Role": dmeta.get("role", ""),
                 **{f"Rows – {c}": int(counts.get(c, 0)) for c in pair.pollutants},
                 "qₑ in file": {"reported": "Reported", "calculated": "Calculated †",
-                               "file": "In file"}.get(dmeta.get("qe_source"), "—"),
+                               "file": "In file"}.get(dmeta.get("qe_provenance") or dmeta.get("qe_source"), "—"),
             })
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
         sources = {pair.dataset_meta(k).get("qe_source") for k in pair.dataset_keys}
+        provenance = {pair.dataset_meta(k).get("qe_provenance") for k in pair.dataset_keys}
         if sources & {"reported", "calculated"}:
             st.markdown(
                 "- **Reported**: qₑ as published in the source paper (filled markers).\n"
                 "- **† Calculated**: qₑ not reported in the paper; calculated "
                 "and stored in the CSV (hollow circles)."
+            )
+        elif provenance & {"reported", "calculated"}:
+            st.markdown(
+                "- **Reported**: qₑ as published in the source paper (read from its figures).\n"
+                "- **† Calculated**: qₑ not reported in the paper; calculated from the paper's "
+                "removal % as qₑ = C₀ × (R/100) ÷ D."
             )
         if pair.meta.get("citation"):
             st.markdown(f"**Citation:** {pair.meta['citation']}")
