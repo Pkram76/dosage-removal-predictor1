@@ -37,7 +37,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Stages 1–5 (engine extraction, data, unit tests, notebook parity) done.
 - Stage 6 (Streamlit app: `app.py`, `ui/`) built.
 - Full history and every benchmark number: `handoff/PROJECT_KNOWLEDGE_ARCHIVE.md`.
-- Working branch: **`all-pairs`** (owner, 27 Nov 2026) holds Pairs 1–4; add every future pair here.
+- Working branch: **`all-pairs`** (owner, 27 Nov 2026) holds Pairs 1–5; add every future pair here.
   `feature/pair3-oak-cupule` and `feature/pair4-rumex-mo` are contained in it and kept as history.
 - The C28 reference notebook in the root has an old local edit; owner decided (27 Nov 2026) to
   keep it as is. Leave it uncommitted and untouched; the pristine copy is in `.notebooks_backup/`.
@@ -50,6 +50,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 | 2 | Silversol – Pb(II) | `data/silversol_data.py`, `models/silversol_system.py` | Verified model (dose-response route) |
 | 3 | Oak cupule AC – Crystal Violet & Naphthol Blue Black | `data/oak_cupule_cv_nbb/` | Data-only |
 | 4 | Rumex abyssinicus – Methyl Orange (Abewaa et al., Heliyon 2023) | `data/rumex_abyssinicus_mo/`, `models/quadratic_surrogate.py` | Quadratic surrogate (owner's choice, 23 Nov 2026) |
+| 5 | Forsterite (Mg₂SiO₄) nanoparticles – Evans Blue (Magdy et al., Sci Rep 2024) | `data/forsterite_ebd/`, `models/published_isotherms.py` | Data-only, interactive (merged 30 Nov 2026) |
 
 ### Adding a new pair (data-only)
 1. Create `data/<adsorbent>_<pollutants>/` and copy the owner's CSV files in **unchanged**.
@@ -64,6 +65,18 @@ Notes for Claude (and any coding assistant) working in this folder.
   with concentration.csv at high Ce (660 vs 471 mg/g near Ce ≈ 35) — owner to check source.
 - Pair 3 has no citation on purpose (owner, 28 Nov 2026: exact source not available; do not
   add a guessed one). The app hides the Citation line while `citation` is empty.
+
+### Pair 5 notes (data-only)
+- Owner: "as interactive as possible, don't force interactivity". No dosage model: the dosage
+  curve is a step (75–80 % up to 0.8 g/L, 100 % at 1 g/L) and the paper's Langmuir + mass
+  balance does not reproduce the removal studies (C0 study implies qe 71–80 mg/g > qmax 42.3).
+- One file holds several studies; `pair.json` splits rows by `point_id` (`row_filter`).
+  Extra analyses: pH and agitation speed. Isotherm tab draws the paper's Langmuir,
+  Freundlich and Temkin curves from Table 2 constants (nothing fitted) with a Ce slider.
+- qe labels: `qe_source: file` (neutral on graphs); `qe_provenance` shows Reported /
+  Calculated † in the Data Sources table only (owner, 30 Nov 2026).
+- Paper issues: Fig. 14 vs Fig. 15 kinetic points disagree; kinetic qt ≈ 5 mg/g vs ≈ 10 from
+  the removal-vs-time data (conditions unstated); PSO k2 is negative in Table 3 (no curve drawn).
 
 ### Pair 4 notes (quadratic surrogate)
 - Paper has a BBD optimisation but no regression equation. Owner chose a quadratic surrogate,
@@ -81,7 +94,7 @@ Notes for Claude (and any coding assistant) working in this folder.
   The Pair 4 CSV values come from the owner's extraction of the paper and are taken as correct.
 
 ## Running things
-- Tests: `python -m pytest -q` (85 tests; `pytest.ini` limits collection to `tests/`).
+- Tests: `python -m pytest -q` (96 tests; `pytest.ini` limits collection to `tests/`).
   Run them after every code change. Test-only packages: `requirements-dev.txt`.
 - App: `streamlit run app.py`; on the owner's laptop double-click `run_app.bat`, which also
   turns on polling + reload-on-save (needed for OneDrive) for that run only.
