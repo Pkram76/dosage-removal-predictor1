@@ -187,4 +187,27 @@ def render_reference_tab(pair: DatasetPair, key: str):
     if dmeta.get("reference_note"):
         st.warning("ℹ️ " + dmeta["reference_note"])
     df = pair.load_dataset(key).drop(columns=["pollutant"])
-    st.dataframe(df.rename(columns=STANDARD_LABELS), use_container_width=True, hide_index=True)
+    x, y = dmeta.get("x"), dmeta.get("y")
+    if x and y and x in df.columns and y in df.columns:
+        fig = go.Figure()
+        group = dmeta.get("group_by")
+        groups = df.groupby(group, sort=False) if group else [(dmeta["title"], df)]
+        for i, (name, sub) in enumerate(groups):
+            sub = sub.dropna(subset=[x, y])
+            fig.add_trace(go.Scatter(
+                x=sub[x], y=sub[y], mode="markers+lines", name=str(name),
+                line=dict(width=1, dash="dot", color=["#1E293B", "#2563EB", "#F59E0B"][i % 3]),
+                marker=dict(size=10, color=["#1E293B", "#2563EB", "#F59E0B"][i % 3]),
+                hovertemplate="x: %{x:.4g}<br>y: %{y:.4g}<extra></extra>",
+            ))
+        st.plotly_chart(
+            _apply_clean_layout(fig, dmeta["title"], "values as given in the paper",
+                                STANDARD_LABELS.get(x, x), STANDARD_LABELS.get(y, y)),
+            use_container_width=True, key=f"refplot_{pair.pair_id}_{key}")
+    if dmeta.get("display_columns"):
+        df = df[[c for c in dmeta["display_columns"] if c in df.columns]]
+    labels = dict(STANDARD_LABELS)
+    labels.update({"model": "Model", "parameter": "Parameter", "value": "Value", "unit": "Unit",
+                   "r_squared": "R²", "reported_by": "Reported in", "notes": "Notes",
+                   "source_figure": "Source"})
+    st.dataframe(df.rename(columns=labels), use_container_width=True, hide_index=True)

@@ -54,6 +54,10 @@ STANDARD_LABELS: Dict[str, str] = {
     "qe_model_freundlich_mg_g": "qₑ – Freundlich model (mg/g)",
     "qe_model_toth_mg_g": "qₑ – Toth model (mg/g)",
     "qe_model_koble_corrigan_mg_g": "qₑ – Koble–Corrigan model (mg/g)",
+    "agitation_rpm": "Agitation speed (rpm)",
+    "dose_g_per_100mL": "Adsorbent dose (g/100 mL)",
+    "qt_mg_g": "qₜ (mg/g)",
+    "rl": "Separation factor R_L",
 }
 
 QE_SOURCE_LABELS = {
@@ -144,6 +148,9 @@ class DatasetPair:
 
         dmeta = self.dataset_meta(key)
         raw = pd.read_csv(self.file_path(key))
+        # Columns the owner's file carries but this dataset does not use (kept in the file).
+        drop = {_norm(c) for c in dmeta.get("drop_columns", [])}
+        raw = raw[[c for c in raw.columns if _norm(c) not in drop]]
         col_map = {_norm(k): v for k, v in dmeta["columns"].items()}
 
         missing = [orig for orig in col_map if orig not in {_norm(c) for c in raw.columns}]
@@ -159,6 +166,23 @@ class DatasetPair:
             )
 
         df = raw.rename(columns={c: col_map[_norm(c)] for c in raw.columns})
+
+        # One file can hold several studies: keep only this dataset's rows.
+        rf = dmeta.get("row_filter")
+        if rf:
+            col = df[rf["column"]].astype(str)
+            keep = pd.Series(True, index=df.index)
+            if "prefix" in rf:
+                keep &= col.str.startswith(rf["prefix"])
+            if "suffix" in rf:
+                keep &= col.str.endswith(rf["suffix"])
+            if "contains" in rf:
+                keep &= col.str.contains(rf["contains"], regex=False)
+            df = df[keep].reset_index(drop=True)
+
+        # A shared file column can hold numbers for this dataset's rows and notes for others.
+        for col in dmeta.get("to_numeric", []):
+            df[col] = pd.to_numeric(df[col], errors="raise")
 
         # Rows that only carry a grid for model curves (no measured value) are skipped.
         skip_cols = [c for c in dmeta.get("skip_rows_missing", []) if c in df.columns]
@@ -209,6 +233,10 @@ class DatasetPair:
             return "calculated_owner"
         return "paper"
 
+    def text_columns(self, key: str) -> List[str]:
+        """Note/label columns of a dataset: kept, never used in calculations."""
+        return list(TEXT_COLUMNS) + list(self.dataset_meta(key).get("text_columns", []))
+
     def with_mass_balance(self, key: str, pollutant: str) -> pd.DataFrame:
         """
         Rows of one dataset for one pollutant, plus Ce and qe derived from the
@@ -237,8 +265,8 @@ class DatasetPair:
                 problems.append(str(exc))
                 continue
             name = f"{dmeta['file']}"
-            text_cols = [c for c in TEXT_COLUMNS if c in df.columns]
-            if df.drop(columns=text_cols).isna().any().any():
+            text_cols = [c for c in self.text_columns(key) if c in df.columns]
+            if not dmeta.get("allow_empty") and df.drop(columns=text_cols).isna().any().any():
                 problems.append(f"{name}: contains empty cells.")
             unknown = sorted(set(df["pollutant"]) - known)
             if unknown:
@@ -246,7 +274,7 @@ class DatasetPair:
             absent = sorted(known - set(df["pollutant"]))
             if absent:
                 problems.append(f"{name}: no rows for pollutant(s) {absent}.")
-            numeric = [c for c in df.columns if c not in ("pollutant", "qe_source", *TEXT_COLUMNS)]
+            numeric = [c for c in df.columns if c not in ("pollutant", "qe_source", *text_cols)]
             for c in numeric:
                 if not pd.api.types.is_numeric_dtype(df[c]):
                     problems.append(f"{name}: column '{c}' is not numeric.")
@@ -264,7 +292,7 @@ class DatasetPair:
         """Dataset rows for one pollutant with readable, unit-bearing headers."""
         df = (self.with_mass_balance(key, pollutant) if mass_balance
               else self.load_for_pollutant(key, pollutant)).drop(columns=["pollutant"])
-        df = df.drop(columns=[c for c in TEXT_COLUMNS if c in df.columns])  # notes stay in the file
+        df = df.drop(columns=[c for c in self.text_columns(key) if c in df.columns])  # notes stay in the file
         if "dose_g" in df.columns and "dose_g_L" in df.columns:
             cols = [c for c in df.columns if c != "dose_g_L"]
             cols.insert(cols.index("dose_g") + 1, "dose_g_L")

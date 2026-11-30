@@ -36,7 +36,7 @@ class TestPair4Data(unittest.TestCase):
 
     def test_discovered_after_pair_3(self):
         pairs = discover_pairs()
-        self.assertEqual([p.pair_number for p in pairs], [3, 4])
+        self.assertEqual([p.pair_number for p in pairs][:2], [3, 4])
         self.assertEqual(pairs[1].pollutants, {"MO": "Methyl Orange"})
         self.assertEqual([sid for sid, _ in get_system_choices()], ["c28_mb", "silversol_pb"])
 

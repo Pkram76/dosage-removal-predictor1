@@ -1,0 +1,447 @@
+{
+  "schema_version": 1,
+  "pair_id": "forsterite_ebd",
+  "pair_number": 5,
+  "display_name": "Evans Blue on Forsterite (Mg₂SiO₄) Nanoparticles",
+  "adsorbent": "Forsterite nanoparticles (Mg₂SiO₄)",
+  "status": "data_only",
+  "status_note": "Interactive experimental data module.",
+  "citation": "",
+  "pollutant_column": null,
+  "pollutants": {
+    "EBD": {
+      "name": "Evans Blue"
+    }
+  },
+  "primary_dataset": "dosage",
+  "datasets": {
+    "dosage": {
+      "file": "2_adsorbent_dosage.csv",
+      "role": "primary",
+      "title": "Removal % vs adsorbent dosage",
+      "x": "dose_g_L",
+      "y": "removal_pct",
+      "columns": {
+        "dataset": "src_dataset",
+        "point_id": "point_id",
+        "value_type": "value_type",
+        "source_figure_or_table": "source_figure",
+        "derivation": "derivation",
+        "notes": "notes",
+        "pH": "pH",
+        "contact_time_min": "contact_time_min",
+        "agitation_rpm": "agitation_rpm",
+        "temp_C": "temperature_C",
+        "volume_mL": "volume_mL",
+        "C0_mg_L": "c0_mg_L",
+        "Ce_mg_L": "ce_file_mg_L",
+        "dose_g_per_100mL": "dose_g_per_100mL",
+        "dose_g_per_L": "dose_g_L",
+        "percent_removal": "removal_pct",
+        "q_mg_per_g": "qe_mg_g"
+      },
+      "drop_columns": [
+        "extra_variable",
+        "extra_value",
+        "extra_unit"
+      ],
+      "text_columns": [
+        "src_dataset",
+        "point_id",
+        "value_type",
+        "source_figure",
+        "derivation",
+        "notes"
+      ],
+      "qe_source": "file"
+    },
+    "concentration": {
+      "file": "1_initial_concentration_isotherm.csv",
+      "role": "supporting",
+      "title": "Removal % vs initial concentration",
+      "x": "c0_mg_L",
+      "y": "removal_pct",
+      "row_filter": {
+        "column": "point_id",
+        "prefix": "C0_"
+      },
+      "columns": {
+        "dataset": "src_dataset",
+        "point_id": "point_id",
+        "value_type": "value_type",
+        "source_figure_or_table": "source_figure",
+        "derivation": "derivation",
+        "notes": "notes",
+        "pH": "pH",
+        "contact_time_min": "contact_time_min",
+        "agitation_rpm": "agitation_rpm",
+        "temp_C": "temperature_C",
+        "volume_mL": "volume_mL",
+        "C0_mg_L": "c0_mg_L",
+        "Ce_mg_L": "ce_file_mg_L",
+        "dose_g_per_100mL": "dose_g_per_100mL",
+        "dose_g_per_L": "dose_g_L",
+        "percent_removal": "removal_pct",
+        "q_mg_per_g": "qe_mg_g"
+      },
+      "drop_columns": [
+        "extra_variable",
+        "extra_value",
+        "extra_unit"
+      ],
+      "text_columns": [
+        "src_dataset",
+        "point_id",
+        "value_type",
+        "source_figure",
+        "derivation",
+        "notes"
+      ],
+      "qe_source": "file"
+    },
+    "contact_time": {
+      "file": "4_contact_time_kinetics.csv",
+      "role": "supporting",
+      "title": "Removal % vs contact time",
+      "x": "contact_time_min",
+      "y": "removal_pct",
+      "row_filter": {
+        "column": "point_id",
+        "suffix": "_removal"
+      },
+      "columns": {
+        "dataset": "src_dataset",
+        "point_id": "point_id",
+        "value_type": "value_type",
+        "source_figure_or_table": "source_figure",
+        "derivation": "derivation",
+        "notes": "notes",
+        "pH": "pH",
+        "contact_time_min": "contact_time_min",
+        "agitation_rpm": "agitation_rpm",
+        "temp_C": "temperature_C",
+        "volume_mL": "volume_mL",
+        "C0_mg_L": "c0_mg_L",
+        "dose_g_per_100mL": "dose_g_per_100mL",
+        "dose_g_per_L": "dose_g_L",
+        "percent_removal": "removal_pct"
+      },
+      "drop_columns": [
+        "extra_variable",
+        "extra_value",
+        "extra_unit",
+        "Ce_mg_L",
+        "q_mg_per_g"
+      ],
+      "text_columns": [
+        "src_dataset",
+        "point_id",
+        "value_type",
+        "source_figure",
+        "derivation",
+        "notes"
+      ],
+      "qe_source": null
+    },
+    "ph": {
+      "file": "3_solution_pH.csv",
+      "role": "supporting",
+      "title": "Removal % vs solution pH",
+      "x": "pH",
+      "y": "removal_pct",
+      "columns": {
+        "dataset": "src_dataset",
+        "point_id": "point_id",
+        "value_type": "value_type",
+        "source_figure_or_table": "source_figure",
+        "derivation": "derivation",
+        "notes": "notes",
+        "pH": "pH",
+        "contact_time_min": "contact_time_min",
+        "agitation_rpm": "agitation_rpm",
+        "temp_C": "temperature_C",
+        "volume_mL": "volume_mL",
+        "C0_mg_L": "c0_mg_L",
+        "Ce_mg_L": "ce_file_mg_L",
+        "dose_g_per_100mL": "dose_g_per_100mL",
+        "dose_g_per_L": "dose_g_L",
+        "percent_removal": "removal_pct",
+        "q_mg_per_g": "qe_mg_g"
+      },
+      "drop_columns": [
+        "extra_variable",
+        "extra_value",
+        "extra_unit"
+      ],
+      "text_columns": [
+        "src_dataset",
+        "point_id",
+        "value_type",
+        "source_figure",
+        "derivation",
+        "notes"
+      ],
+      "qe_source": "file"
+    },
+    "agitation": {
+      "file": "5_agitation_speed.csv",
+      "role": "supporting",
+      "title": "Removal % vs agitation speed",
+      "x": "agitation_rpm",
+      "y": "removal_pct",
+      "columns": {
+        "dataset": "src_dataset",
+        "point_id": "point_id",
+        "value_type": "value_type",
+        "source_figure_or_table": "source_figure",
+        "derivation": "derivation",
+        "notes": "notes",
+        "pH": "pH",
+        "contact_time_min": "contact_time_min",
+        "agitation_rpm": "agitation_rpm",
+        "temp_C": "temperature_C",
+        "volume_mL": "volume_mL",
+        "C0_mg_L": "c0_mg_L",
+        "dose_g_per_100mL": "dose_g_per_100mL",
+        "dose_g_per_L": "dose_g_L",
+        "percent_removal": "removal_pct",
+        "q_mg_per_g": "qe_mg_g"
+      },
+      "drop_columns": [
+        "extra_variable",
+        "extra_value",
+        "extra_unit",
+        "Ce_mg_L"
+      ],
+      "text_columns": [
+        "src_dataset",
+        "point_id",
+        "value_type",
+        "source_figure",
+        "derivation",
+        "notes"
+      ],
+      "qe_source": "file"
+    },
+    "isotherm": {
+      "file": "1_initial_concentration_isotherm.csv",
+      "role": "supporting",
+      "title": "Equilibrium isotherm (qe vs Ce)",
+      "x": "ce_mg_L",
+      "y": "qe_mg_g",
+      "row_filter": {
+        "column": "point_id",
+        "prefix": "iso_eq"
+      },
+      "columns": {
+        "dataset": "src_dataset",
+        "point_id": "point_id",
+        "value_type": "value_type",
+        "source_figure_or_table": "source_figure",
+        "derivation": "derivation",
+        "notes": "notes",
+        "pH": "pH",
+        "agitation_rpm": "agitation_rpm",
+        "temp_C": "temperature_C",
+        "volume_mL": "volume_mL",
+        "Ce_mg_L": "ce_mg_L",
+        "q_mg_per_g": "qe_mg_g",
+        "extra_variable": "extra_variable",
+        "extra_value": "extra_value",
+        "extra_unit": "extra_unit"
+      },
+      "drop_columns": [
+        "C0_mg_L",
+        "dose_g_per_100mL",
+        "dose_g_per_L",
+        "contact_time_min",
+        "percent_removal"
+      ],
+      "text_columns": [
+        "src_dataset",
+        "point_id",
+        "value_type",
+        "source_figure",
+        "derivation",
+        "notes",
+        "extra_variable",
+        "extra_value",
+        "extra_unit"
+      ],
+      "qe_source": "file"
+    },
+    "rl": {
+      "file": "1_initial_concentration_isotherm.csv",
+      "role": "reference",
+      "title": "Langmuir separation factor R_L (paper Table 1)",
+      "x": "c0_mg_L",
+      "y": "rl",
+      "row_filter": {
+        "column": "point_id",
+        "prefix": "RL_"
+      },
+      "columns": {
+        "dataset": "src_dataset",
+        "point_id": "point_id",
+        "value_type": "value_type",
+        "source_figure_or_table": "source_figure",
+        "derivation": "derivation",
+        "notes": "notes",
+        "C0_mg_L": "c0_mg_L",
+        "extra_value": "rl",
+        "extra_variable": "extra_variable",
+        "extra_unit": "extra_unit"
+      },
+      "drop_columns": [
+        "Ce_mg_L",
+        "dose_g_per_100mL",
+        "dose_g_per_L",
+        "pH",
+        "contact_time_min",
+        "agitation_rpm",
+        "temp_C",
+        "volume_mL",
+        "percent_removal",
+        "q_mg_per_g"
+      ],
+      "text_columns": [
+        "src_dataset",
+        "point_id",
+        "value_type",
+        "source_figure",
+        "derivation",
+        "notes",
+        "extra_variable",
+        "extra_unit"
+      ],
+      "display_columns": [
+        "c0_mg_L",
+        "rl"
+      ],
+      "qe_source": null,
+      "to_numeric": [
+        "rl"
+      ]
+    },
+    "kinetic_points": {
+      "file": "4_contact_time_kinetics.csv",
+      "role": "reference",
+      "title": "Kinetic plot points (paper Figs. 14–15)",
+      "x": "contact_time_min",
+      "y": "qt_mg_g",
+      "group_by": "source_figure",
+      "row_filter": {
+        "column": "point_id",
+        "contains": "_qt_Fig"
+      },
+      "columns": {
+        "dataset": "src_dataset",
+        "point_id": "point_id",
+        "value_type": "value_type",
+        "source_figure_or_table": "source_figure",
+        "derivation": "derivation",
+        "notes": "notes",
+        "pH": "pH",
+        "contact_time_min": "contact_time_min",
+        "agitation_rpm": "agitation_rpm",
+        "temp_C": "temperature_C",
+        "volume_mL": "volume_mL",
+        "percent_removal": "removal_pct",
+        "q_mg_per_g": "qt_mg_g",
+        "extra_variable": "extra_variable",
+        "extra_value": "extra_value",
+        "extra_unit": "extra_unit"
+      },
+      "drop_columns": [
+        "C0_mg_L",
+        "Ce_mg_L",
+        "dose_g_per_100mL",
+        "dose_g_per_L"
+      ],
+      "text_columns": [
+        "src_dataset",
+        "point_id",
+        "value_type",
+        "source_figure",
+        "derivation",
+        "notes",
+        "extra_variable",
+        "extra_value",
+        "extra_unit"
+      ],
+      "allow_empty": true,
+      "display_columns": [
+        "source_figure",
+        "contact_time_min",
+        "qt_mg_g",
+        "removal_pct"
+      ],
+      "qe_source": null
+    },
+    "model_constants": {
+      "file": "model_reference.csv",
+      "role": "reference",
+      "title": "Published model constants",
+      "x": null,
+      "y": null,
+      "columns": {
+        "model": "model",
+        "parameter": "parameter",
+        "value": "value",
+        "unit": "unit",
+        "R_squared": "r_squared",
+        "reported_by": "reported_by",
+        "notes": "notes"
+      },
+      "text_columns": [
+        "model",
+        "parameter",
+        "value",
+        "unit",
+        "reported_by",
+        "notes"
+      ],
+      "allow_empty": true,
+      "display_columns": [
+        "model",
+        "parameter",
+        "value",
+        "unit",
+        "r_squared",
+        "reported_by",
+        "notes"
+      ],
+      "qe_source": null
+    }
+  },
+  "isotherm_models": [
+    {
+      "name": "Langmuir",
+      "form": "langmuir",
+      "params": {
+        "qmax": 42.3,
+        "b": 0.85
+      },
+      "r2_reported": 0.996
+    },
+    {
+      "name": "Freundlich",
+      "form": "freundlich",
+      "params": {
+        "kf": 15.01,
+        "n": 2.38
+      },
+      "r2_reported": 0.886
+    },
+    {
+      "name": "Temkin",
+      "form": "temkin",
+      "params": {
+        "B": 7.57,
+        "A": 13.55
+      },
+      "r2_reported": 0.94
+    }
+  ],
+  "isotherm_models_note": "Curves drawn from the paper's Table 2 constants (model_reference.csv): Langmuir qₑ = qmax·b·Cₑ/(1+b·Cₑ); Freundlich qₑ = K_F·Cₑ^(1/n); Temkin qₑ = B·ln(A·Cₑ)."
+}

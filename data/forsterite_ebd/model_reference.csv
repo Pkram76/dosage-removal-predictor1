@@ -1,0 +1,25 @@
+model,parameter,value,unit,R_squared,reported_by,notes
+Langmuir,qmax,42.3,mg/g,0.996,Table 2; text,Monolayer capacity; best-fit isotherm per authors
+Langmuir,b (affinity constant),0.85,L/mg,0.996,Table 2; text,Linear form Ce/qe vs Ce
+Langmuir,RL range check,0.10-0.01,dimensionless,,Table 1,RL = 1/(1+C0*b) for C0 = 10-99 mg/L -> favorable
+Freundlich,Kf,15.01,(mg/g)(L/mg)^(1/n),0.886,Table 2,Paper writes units as (mg/g)(L/g)^(1/n)
+Freundlich,n,2.38,dimensionless,0.886,Table 2,1/n = 0.42 also reported
+Freundlich,1/n,0.42,dimensionless,0.886,Table 2,
+Temkin,B (heat of sorption constant),7.57,J/mol,0.94,Table 2,"B = RT/b, R = 8.314, T = 298 K"
+Temkin,b,0.327,kJ/mol (inferred),0.94,Table 2,"Table lists b = 0.327 without unit; RT/B = 8.314*298/7.57 = 327 J/mol, so 0.327 is kJ/mol; text defines A in L/mol but table says L/mg (flagged)"
+Temkin,A (binding constant),13.55,L/mg (as tabled),0.94,Table 2,Text says L/mol; unit inconsistency flagged
+Pseudo-first-order,qe (experimental),5.05,mg/g,0.894,Table 3,
+Pseudo-first-order,qe (theoretical),2.82,mg/g,0.894,Table 3,
+Pseudo-first-order,k1,0.02,1/min,0.894,Table 3,
+Pseudo-second-order,qe (experimental),5.05,mg/g,0.998,Table 3,
+Pseudo-second-order,qe (theoretical),4.8,mg/g,0.998,Table 3,"Independent refit of Fig. 15 points gives qe ~ 4.89, k2 ~ +0.27 g/(mg.min)"
+Pseudo-second-order,k2,-0.188,g/(mg.min),0.998,Table 3,Negative rate constant is physically implausible; probable sign/typo error in paper (flagged)
+System,pH_pzc,8.0,pH,,Fig. 5; text,Surface positive below pH 8
+System,BET surface area,65.77,m2/g,,text (Suppl. Fig. S1),Pore volume 0.137 cm3/g; average pore size 4.19 nm; type IV(a)-H3 isotherm
+System,contact angle,112.18,degrees,,text (Suppl. Fig. S2),Hydrophobic surface
+System,"crystallite size (XRD, 800 C)",16.81,nm,,text,TEM average particle size 26.2 nm (range 13.89-36.26); AFM grain size 36 nm
+System,temperature,25.0,deg C (+/-1),,Experimental section,All batch tests at ambient 25 +/- 1 C
+System,dose baseline,0.1,g/100 mL (1 g/L),,Experimental section,
+System,analytical wavelength,620,nm,,Experimental section,SI states lambda-max 608 nm for EBD; 12 nm discrepancy flagged
+System,EBD molecular weight,960.8,g/mol,,SI,"Tetrasodium salt, C34H24N6Na4O14S4, anionic"
+System,regeneration,3,cycles,,Fig. 16; text,"Digitized removals: cycle1 ~100.5%, cycle2 ~94.5%, cycle3 ~89.6% (+/-1.5%)"

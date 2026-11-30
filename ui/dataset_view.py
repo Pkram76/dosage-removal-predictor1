@@ -28,6 +28,7 @@ import streamlit as st
 
 from data.csv_pairs import DatasetPair, STANDARD_LABELS, QE_SOURCE_LABELS
 from models.quadratic_surrogate import build_surrogates
+from models import published_isotherms
 from ui.surrogate_view import render_surrogate_tab, render_reference_tab
 from ui.visualizations import (
     RANK_EXPERIMENTAL, RANK_EXTRA, _apply_clean_layout, _operating_point_trace,
@@ -66,6 +67,18 @@ ANALYSES: Dict[str, Dict] = {
             "qe_mass_balance_mg_g": "qₜ – mass balance (mg/g) ‡",
         },
     },
+    "pH": {
+        "tab": "💧 pH Analysis",
+        "slider": "Solution pH (measured values only)",
+        "point_title": "at pH {pH:g}",
+        "labels": {},
+    },
+    "agitation_rpm": {
+        "tab": "🌀 Agitation-Speed Analysis",
+        "slider": "Agitation speed (measured values only)",
+        "point_title": "at {agitation_rpm:g} rpm",
+        "labels": {},
+    },
     "ce_mg_L": {
         "tab": "📐 Isotherm Analysis",
         "slider": "Equilibrium concentration Cₑ (measured values only)",
@@ -94,7 +107,12 @@ def _qe_label(pair: DatasetPair, key: str) -> str:
 def _point_label(x: str, row) -> str:
     if x == "dose_g_L" and "dose_g" in row and "volume_mL" in row:
         return f"{row['dose_g_L']:g} g/L  ({row['dose_g']:g} g in {row['volume_mL']:g} mL)"
-    unit = {"c0_mg_L": "mg/L", "contact_time_min": "min", "ce_mg_L": "mg/L"}.get(x, "")
+    if x == "dose_g_L" and "dose_g_per_100mL" in row:
+        return f"{row['dose_g_L']:g} g/L  ({row['dose_g_per_100mL']:g} g/100 mL)"
+    if x == "pH":
+        return f"pH {row[x]:g}"
+    unit = {"c0_mg_L": "mg/L", "contact_time_min": "min", "ce_mg_L": "mg/L",
+            "agitation_rpm": "rpm"}.get(x, "")
     return f"{row[x]:g} {unit}"
 
 
@@ -159,15 +177,17 @@ def plot_capacity(pair, key, codes, code, sel, title, overrides) -> go.Figure:
     x = dmeta["x"]
     has_file_qe = "qe_mg_g" in pair.load_dataset(key).columns
     owner_calc = dmeta.get("qe_source") == "calculated"
+    file_qe = dmeta.get("qe_source") == "file"   # qe as given in the file, shown without a label
     fig = go.Figure()
     for c in codes:
         df = pair.with_mass_balance(key, c)
         name = pair.pollutants[c]
         if has_file_qe:
             fig.add_trace(_series(pair, df, c, x, "qe_mg_g",
+                                  name if file_qe else
                                   f"{name} – {'calculated †' if owner_calc else 'reported'}",
                                   hollow=owner_calc))
-        if "qe_mass_balance_mg_g" in df.columns and not owner_calc:
+        if "qe_mass_balance_mg_g" in df.columns and not owner_calc and not file_qe:
             fig.add_trace(_series(pair, df, c, x, "qe_mass_balance_mg_g", f"{name} – mass balance ‡",
                                   hollow=True, symbol="diamond-open", rank=RANK_EXTRA))
         for tr in _model_traces(pair, df, c, x, "qt_model_"):
@@ -175,7 +195,10 @@ def plot_capacity(pair, key, codes, code, sel, title, overrides) -> go.Figure:
     y_sel = "qe_mg_g" if has_file_qe else "qe_mass_balance_mg_g"
     if sel is not None and y_sel in sel:
         _add_selected(fig, sel[x], sel[y_sel], pair.load_dataset(key)[x].max(), f"q={sel[y_sel]:.4g}")
-    if has_file_qe and not owner_calc:
+    if has_file_qe and file_qe:
+        subtitle = "measured points · red diamond = selected point"
+        y_label = "Adsorption capacity, qₑ (mg/g)"
+    elif has_file_qe and not owner_calc:
         subtitle = "filled = qₑ reported in paper · hollow ‡ = from measured removal by mass balance"
         y_label = "Adsorption capacity, qₑ (mg/g)"
     elif owner_calc:
@@ -206,10 +229,23 @@ def plot_isotherm(pair, key, codes, code, sel, overlay_conc: bool) -> go.Figure:
                     hovertemplate="<b>From initial-concentration data</b><br>Cₑ ‡: %{x:.4g} mg/L"
                                   "<br>qₑ †: %{y:.4g} mg/g<extra></extra>",
                 ))
+    models = published_isotherms.models_for(pair)
+    if models:
+        ce_max = float(pair.load_dataset(key)["ce_mg_L"].max()) * 1.1
+        grid = np.linspace(ce_max / 400, ce_max, 400)
+        for i, m in enumerate(models):
+            fig.add_trace(go.Scatter(
+                x=grid, y=published_isotherms.evaluate(m, grid), mode="lines",
+                name=f"{m['name']} (paper constants)", legendrank=RANK_EXTRA + 1 + i,
+                line=dict(color=["#2563EB", "#F59E0B", "#10B981", "#8B5CF6"][i % 4], width=2,
+                          dash=_MODEL_DASH[i % len(_MODEL_DASH)]),
+                hovertemplate=f"<b>{m['name']}</b><br>Cₑ: %{{x:.3g}} mg/L<br>qₑ: %{{y:.3g}} mg/g<extra></extra>",
+            ))
     if sel is not None:
         _add_selected(fig, sel["ce_mg_L"], sel["qe_mg_g"], pair.load_dataset(key)["ce_mg_L"].max(),
                       f"qₑ={sel['qe_mg_g']:g}")
-    subtitle = "measured (Cₑ, qₑ) points as reported · no isotherm model fitted"
+    subtitle = ("measured (Cₑ, qₑ) points · lines = paper's isotherm models" if models
+                else "measured (Cₑ, qₑ) points as reported · no isotherm model fitted")
     if overlay_conc:
         subtitle = "circles = isotherm file · open squares = points worked out from the C₀ dataset"
     return _apply_clean_layout(fig, "Equilibrium isotherm", subtitle,
@@ -228,7 +264,13 @@ def _cards(pair, key, code, df, idx, x, overrides):
         kd = sel["qe_mg_g"] / sel["ce_mg_L"]
         cols[2].metric("K_d = qₑ/Cₑ ‡", f"{kd:.1f} L/g",
                        help="Distribution coefficient, calculated from the two measured values.")
-        cols[3].metric("Points in isotherm", f"{len(df)}")
+        models = published_isotherms.models_for(pair)
+        if models:
+            best = max(models, key=lambda m: m.get("r2_reported", 0))
+            cols[3].metric(f"{best['name']} qₑ at this Cₑ", f"{published_isotherms.evaluate(best, sel['ce_mg_L']):.1f} mg/g",
+                           help="From the paper's constants (best reported R²).")
+        else:
+            cols[3].metric("Points in isotherm", f"{len(df)}")
         return
 
     cols[0].metric("Removal (measured)", f"{sel['removal_pct']:g} %")
@@ -257,7 +299,7 @@ def _cards(pair, key, code, df, idx, x, overrides):
             cols[3].metric("qₑ – mass balance ‡", f"{mb:.1f} mg/g",
                            delta=f"reported differs by {diff:+.1f} mg/g ({diff / mb * 100:+.1f} %)",
                            delta_color="off")
-        else:
+        elif src != "file":
             cols[3].metric("qₑ – mass balance ‡", f"{mb:.1f} mg/g",
                            delta="check: same as † value" if np.isclose(mb, sel["qe_mg_g"]) else
                            f"differs from † by {sel['qe_mg_g'] - mb:+.2f}", delta_color="off")
@@ -266,7 +308,8 @@ def _cards(pair, key, code, df, idx, x, overrides):
 def _conditions(pair, key, code, x) -> str:
     df = pair.load_for_pollutant(key, code)
     parts = []
-    for col in ("c0_mg_L", "dose_g_L", "dose_g", "volume_mL", "pH", "temperature_C", "contact_time_min"):
+    for col in ("c0_mg_L", "dose_g_L", "dose_g", "volume_mL", "pH", "temperature_C", "contact_time_min",
+                "agitation_rpm"):
         if col in df.columns and col != x and df[col].nunique() == 1:
             parts.append(f"{STANDARD_LABELS[col].split(' (')[0]} {df[col].iloc[0]:g}"
                          f"{' ' + STANDARD_LABELS[col].split('(')[-1].rstrip(')') if '(' in STANDARD_LABELS[col] else ''}")
@@ -310,6 +353,7 @@ def _render_analysis(pair, key, code, codes) -> Optional[pd.Series]:
                  "Useful for checking whether the isotherm file and the C₀ dataset agree.")
         st.plotly_chart(plot_isotherm(pair, key, codes, code, sel, overlay), use_container_width=True,
                         key=f"chart_{key}_iso")
+        _render_isotherm_explorer(pair, key, df)
     else:
         col1, col2 = st.columns(2)
         with col1:
@@ -329,11 +373,32 @@ def _render_analysis(pair, key, code, codes) -> Optional[pd.Series]:
         st.caption(f"qₑ: {dmeta.get('qe_note', '')}")
 
     with st.expander(f"Table — {name} ({dmeta['file']})", expanded=(x == "dose_g_L")):
-        table = pair.display_table(key, code, mass_balance=True, label_overrides=overrides)
+        table = pair.display_table(key, code, mass_balance=(dmeta.get("qe_source") != "file"),
+                                   label_overrides=overrides)
         table.insert(0, "", ["▶" if i == idx else "" for i in range(len(table))])
         st.dataframe(table, use_container_width=True, hide_index=True)
         st.caption(DERIVED_NOTE)
     return sel
+
+
+def _render_isotherm_explorer(pair, key, df):
+    """Continuous Cₑ slider over the paper's published isotherm models (if any)."""
+    models = published_isotherms.models_for(pair)
+    if not models:
+        return
+    st.markdown("#### Explore the paper's isotherm models")
+    ce_max = float(pair.load_dataset(key)["ce_mg_L"].max())
+    ce = st.slider("Equilibrium concentration Cₑ (mg/L)", min_value=0.05, max_value=round(ce_max, 2),
+                   value=round(min(5.0, ce_max), 2), step=0.05, key=f"iso_explore_{pair.pair_id}")
+    cols = st.columns(len(models))
+    for col, m in zip(cols, models):
+        q = published_isotherms.evaluate(m, ce)
+        r2_pts = published_isotherms.r2_against(m, df["ce_mg_L"], df["qe_mg_g"])
+        col.metric(f"{m['name']} qₑ", f"{q:.2f} mg/g",
+                   delta=f"paper R² {m.get('r2_reported', float('nan')):g} · vs points {r2_pts:.2f}",
+                   delta_color="off")
+    if pair.meta.get("isotherm_models_note"):
+        st.caption(pair.meta["isotherm_models_note"])
 
 
 # -----------------------------------------------------------------------------
@@ -375,7 +440,8 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
     codes = list(pair.pollutants) if compare else [code]
 
     # Tab order: Dosage (central objective), the dosage graphs, then the supporting analyses.
-    analysis_keys = [k for k in pair.dataset_keys if pair.dataset_meta(k).get("x") in ANALYSES]
+    analysis_keys = [k for k in pair.dataset_keys if pair.dataset_meta(k).get("x") in ANALYSES
+                     and pair.dataset_meta(k).get("role") != "reference"]
     dosage_key = pair.meta.get("primary_dataset")
     support_keys = [k for k in analysis_keys if k != dosage_key]
 
@@ -385,7 +451,10 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
     if dosage_key in analysis_keys:
         tab_labels += [ANALYSES[pair.dataset_meta(dosage_key)["x"]]["tab"], "📈 Interactive Visualizations"]
     tab_labels += [ANALYSES[pair.dataset_meta(k)["x"]]["tab"] for k in support_keys]
-    tab_labels += ["🧮 " + pair.dataset_meta(k)["title"] for k in reference_keys]
+    if len(reference_keys) == 1:
+        tab_labels += ["🧮 " + pair.dataset_meta(reference_keys[0])["title"]]
+    elif reference_keys:
+        tab_labels += ["📚 Paper Reference Values"]
     tab_labels += ["📋 Data Sources & qₑ Provenance"]
     tabs = st.tabs(tab_labels)
     t = iter(tabs)
@@ -415,9 +484,15 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
         with next(t):
             _render_analysis(pair, key, code, codes)
 
-    for key in reference_keys:
+    if len(reference_keys) == 1:
         with next(t):
-            render_reference_tab(pair, key)
+            render_reference_tab(pair, reference_keys[0])
+    elif reference_keys:
+        with next(t):
+            for key in reference_keys:
+                st.markdown(f"### {pair.dataset_meta(key)['title']}")
+                render_reference_tab(pair, key)
+                st.markdown("---")
 
     with next(t):
         rows = []
@@ -429,20 +504,23 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
                 "File": dmeta["file"],
                 "Role": dmeta.get("role", ""),
                 **{f"Rows – {c}": int(counts.get(c, 0)) for c in pair.pollutants},
-                "qₑ in file": {"reported": "Reported", "calculated": "Calculated †"}.get(
-                    dmeta.get("qe_source"), "—"),
+                "qₑ in file": {"reported": "Reported", "calculated": "Calculated †",
+                               "file": "In file"}.get(dmeta.get("qe_source"), "—"),
             })
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-        st.markdown(
-            "- **Reported**: qₑ as published in the source paper (filled markers).\n"
-            "- **† Calculated**: qₑ not reported in the paper; calculated "
-            "and stored in the CSV (hollow circles)."
-        )
+        sources = {pair.dataset_meta(k).get("qe_source") for k in pair.dataset_keys}
+        if sources & {"reported", "calculated"}:
+            st.markdown(
+                "- **Reported**: qₑ as published in the source paper (filled markers).\n"
+                "- **† Calculated**: qₑ not reported in the paper; calculated "
+                "and stored in the CSV (hollow circles)."
+            )
         if pair.meta.get("citation"):
             st.markdown(f"**Citation:** {pair.meta['citation']}")
         st.markdown("#### Original CSV files (unchanged)")
-        cols = st.columns(len(pair.dataset_keys))
-        for col, key in zip(cols, pair.dataset_keys):
+        file_keys = list({pair.dataset_meta(k)["file"]: k for k in reversed(pair.dataset_keys)}.values())[::-1]
+        cols = st.columns(len(file_keys))
+        for col, key in zip(cols, file_keys):
             path = pair.file_path(key)
             with col:
                 st.download_button(f"⬇️ {path.name}", data=path.read_bytes(), file_name=path.name,
