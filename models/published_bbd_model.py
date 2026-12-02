@@ -48,7 +48,7 @@ class PublishedBBDModel:
         return np.array([self.predict(**{code: cols[code][i] for code in cols}) for i in range(len(df))])
 
     def center_values(self) -> Dict[str, float]:
-        return {code: spec["center"] for code, spec in self.factors.items()}
+        return {code: float(spec["center"]) for code, spec in self.factors.items()}
 
     def range_of(self, factor: str):
         spec = self.factors[factor]

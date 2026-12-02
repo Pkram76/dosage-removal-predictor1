@@ -430,7 +430,7 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
     surrogates = build_surrogates(pair) if pair.meta.get("surrogates") else []
     published_model = build_published_model(pair) if pair.meta.get("published_model") else None
     if published_model:
-        st.info(f"📐 **Published response-surface model.** {pair.meta.get('status_note', '')}")
+        pass
     elif surrogates:
         st.info(f"🎚️ **Quadratic surrogate pair.** {pair.meta.get('status_note', '')}")
     else:
