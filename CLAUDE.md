@@ -48,7 +48,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 |---|---|---|---|
 | 1 | C28 – Methylene Blue | `data/c28_data.py`, `models/c28_system.py` | Verified model (isotherm route) |
 | 2 | Silversol – Pb(II) | `data/silversol_data.py`, `models/silversol_system.py` | Verified model (dose-response route) |
-| 3 | Oak cupule AC – Crystal Violet & Naphthol Blue Black | `data/oak_cupule_cv_nbb/` | Data-only |
+| 3 | Oak cupule AC – Crystal Violet & Naphthol Blue Black (Alkhabbas et al., IJERPH 2023) | `data/oak_cupule_cv_nbb/` | Data-only |
 | 4 | Rumex abyssinicus – Methyl Orange (Abewaa et al., Heliyon 2023) | `data/rumex_abyssinicus_mo/`, `models/quadratic_surrogate.py` | Quadratic surrogate (owner's choice, 23 Nov 2026) |
 | 5 | Forsterite (Mg₂SiO₄) nanoparticles – Evans Blue (Magdy et al., Sci Rep 2024) | `data/forsterite_ebd/`, `models/published_isotherms.py` | Data-only, interactive (merged 30 Nov 2026) |
 
@@ -63,8 +63,10 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Pair 3 data notes: three files give dose in g (100 mL), `fourth_variable.csv` gives g/L;
   dosage.csv reported qe is 0–13 % below mass-balance qe; CV isotherm.csv disagrees
   with concentration.csv at high Ce (660 vs 471 mg/g near Ce ≈ 35) — owner to check source.
-- Pair 3 has no citation on purpose (owner, 28 Nov 2026: exact source not available; do not
-  add a guessed one). The app hides the Citation line while `citation` is empty.
+- Pair 3 citation (owner, 2 Dec 2026): Alkhabbas M, Al-Ma'abreh AM, Edris G, Saleh T, Alhmood H.
+  Adsorption of Anionic and Cationic Dyes on Activated Carbon Prepared from Oak Cupules: Kinetics
+  and Thermodynamics Studies. Int J Environ Res Public Health. 2023;20(4):3280.
+  doi:10.3390/ijerph20043280.
 
 ### Pair 5 notes (data-only)
 - Owner: "as interactive as possible, don't force interactivity". No dosage model: the dosage
