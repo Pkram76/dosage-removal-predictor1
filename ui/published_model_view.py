@@ -54,11 +54,15 @@ def _sweep_figure(pair: DatasetPair, model: PublishedBBDModel, fixed: dict, b_se
         right=b_sel < lo + 0.6 * (hi - lo),
     ))
     subtitle = (f"C₀={fixed['A']:g} mg/L · pH={fixed['C']:g} · t={fixed['D']:g} min held fixed "
-                "· measured points vary all 4 factors together (Box–Behnken design)")
+                "· measured points vary all 4 factors together")
+    data_lo = min(float(pred.min()), float(runs["removal_pct"].min()))
+    data_hi = max(float(pred.max()), float(runs["removal_pct"].max()))
+    y_lo = max(0.0, 5 * ((data_lo - 5) // 5))
+    y_hi = max(105.0, data_hi + 3) if data_hi > 100 else data_hi + 5
     return _apply_clean_layout(
-        fig, "Removal % vs adsorbent dosage (principal)", subtitle,
+        fig, "Removal % vs adsorbent dosage", subtitle,
         "Adsorbent dosage (g/100 mL)", "Removal (%)",
-        y_range=[0, max(105, float(pred.max()) + 3)],
+        y_range=[y_lo, y_hi],
     )
 
 
@@ -143,8 +147,7 @@ def render_published_model_tab(pair: DatasetPair, model: PublishedBBDModel, runs
         st.markdown(
             f"**R² (paper, all 29 runs):** {spec['r2_reported']:.4f} · "
             f"**Adjusted R²:** {spec['adj_r2_reported']:.4f} · "
-            f"**Predicted R²:** {spec['pred_r2_reported']:.4f} — "
-            "ANOVA (reference tab) reports the model as significant (p < 0.0001)."
+            f"**Predicted R²:** {spec['pred_r2_reported']:.4f}"
         )
         st.plotly_chart(_parity_figure(runs), use_container_width=True, key=f"parity_{pair.pair_id}")
         st.caption(spec["coefficient_source_note"])

@@ -455,7 +455,7 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
 
     tab_labels = ["🎚️ Surrogate Predictor"] if surrogates else []
     if published_model:
-        tab_labels += ["🎚️ Dosage Predictor (published model)"]
+        tab_labels += ["🎚️ Dosage Predictor"]
     if dosage_key in analysis_keys:
         tab_labels += [ANALYSES[pair.dataset_meta(dosage_key)["x"]]["tab"], "📈 Interactive Visualizations"]
     tab_labels += [ANALYSES[pair.dataset_meta(k)["x"]]["tab"] for k in support_keys]
