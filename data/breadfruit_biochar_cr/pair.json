@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "pair_id": "breadfruit_biochar_cr",
+  "pair_number": 6,
+  "display_name": "Breadfruit Leaf Biochar – Congo Red",
+  "adsorbent": "Breadfruit leaf biochar",
+  "status": "published_model",
+  "status_note": "Published Box–Behnken response-surface model, evaluated as reported (not fitted by the app).",
+  "citation": "Bhatlu MLD, Athira PS, Jayan N, Barik D, Dennison MS. Preparation of Breadfruit Leaf Biochar for the Application of Congo Red Dye Removal from Aqueous Solution and Optimization of Factors by RSM-BBD. Adsorption Science & Technology. 2023;2023:7369027. doi:10.1155/2023/7369027",
+  "pollutant_column": null,
+  "pollutants": {
+    "CR": { "name": "Congo Red" }
+  },
+  "primary_dataset": "bbd_runs",
+  "published_model": {
+    "type": "quadratic_4factor_bbd",
+    "principal_factor": "B",
+    "factors": {
+      "A": { "column": "c0_mg_L", "label": "Dye initial concentration (mg/L)", "low": 5, "center": 27.5, "high": 50 },
+      "B": { "column": "dose_g_per_100mL", "label": "Adsorbent dosage (g/100 mL)", "low": 0.5, "center": 1.25, "high": 2 },
+      "C": { "column": "pH", "label": "pH", "low": 6, "center": 7.5, "high": 9 },
+      "D": { "column": "contact_time_min", "label": "Contact time (min)", "low": 30, "center": 135, "high": 240 }
+    },
+    "coefficients": {
+      "intercept": -17.78963,
+      "A": 2.28584,
+      "B": 9.15344,
+      "C": 13.42143,
+      "D": 0.19569,
+      "AB": -0.13007,
+      "AC": -0.098444,
+      "AD": -0.000994709,
+      "BC": -0.74444,
+      "BD": -0.00812698,
+      "CD": -0.016714,
+      "A2": -0.014739,
+      "B2": 0.99674,
+      "C2": -0.3897,
+      "D2": -6.18443e-05
+    },
+    "r2_reported": 0.9708,
+    "adj_r2_reported": 0.9416,
+    "pred_r2_reported": 0.8462,
+    "coefficient_source_note": "6_model_coefficients.csv (as supplied) lists the model's intercept under the term label 'A' (−17.78963) and does not include a separate row for the true linear-A coefficient. Recovered by refitting this exact quadratic form by ordinary least squares to this pair's own 29-run table (2_bbd_experiments.csv, columns actual_removal_pct): the refit reproduces R² = 0.97079 against measured removal and R² > 0.999 against the file's own predicted_removal_pct column, matches every other coefficient in 6_model_coefficients.csv exactly, and recovers intercept = −17.78963, A = 2.28584. 6_model_coefficients.csv is kept unmodified; the corrected values above are what the app evaluates. 7_ols_refit_coded.csv is an earlier coded-space sanity check (kept for reference) that is superseded by this actual-units refit."
+  },
+  "datasets": {
+    "bbd_runs": {
+      "file": "2_bbd_experiments.csv",
+      "role": "reference",
+      "title": "Box–Behnken design: 29 runs (actual vs. model-predicted removal)",
+      "x": null,
+      "y": null,
+      "columns": {
+        "run": "run",
+        "A_coded": "A_coded",
+        "B_coded": "B_coded",
+        "C_coded": "C_coded",
+        "D_coded": "D_coded",
+        "A_dye_conc_mg_L": "c0_mg_L",
+        "B_dosage_g_per_100mL": "dose_g_per_100mL",
+        "C_pH": "pH",
+        "D_time_min": "contact_time_min",
+        "actual_removal_pct": "removal_pct",
+        "predicted_removal_pct": "removal_pct_model",
+        "residual_actual_minus_predicted_pct": "residual_pct",
+        "derived_Ce_mg_L": "ce_file_mg_L",
+        "derived_qe_mg_g_ASSUMING_V_100mL": "qe_mg_g"
+      },
+      "text_columns": [],
+      "qe_source": "calculated",
+      "qe_provenance": "calculated"
+    },
+    "variable_levels": {
+      "file": "1_variable_levels.csv",
+      "role": "reference",
+      "title": "Box–Behnken factor levels",
+      "x": null,
+      "y": null,
+      "columns": {
+        "variable_code": "variable_code",
+        "description": "description",
+        "unit": "unit",
+        "level_-1_low": "level_low",
+        "level_0_center": "level_center",
+        "level_+1_high": "level_high"
+      },
+      "text_columns": ["variable_code", "description", "unit"],
+      "display_columns": ["variable_code", "description", "unit", "level_low", "level_center", "level_high"],
+      "qe_source": null
+    },
+    "anova": {
+      "file": "3_anova.csv",
+      "role": "reference",
+      "title": "ANOVA for the response-surface model",
+      "x": null,
+      "y": null,
+      "columns": {
+        "source": "source",
+        "sum_of_squares": "sum_of_squares",
+        "df": "df",
+        "mean_square": "mean_square",
+        "F_value": "F_value",
+        "p_value_prob_gt_F": "p_value",
+        "remark": "remark"
+      },
+      "text_columns": ["source", "p_value", "remark"],
+      "allow_empty": true,
+      "qe_source": null
+    },
+    "isotherm_kinetic": {
+      "file": "5_isotherm_kinetic_parameters.csv",
+      "role": "reference_raw",
+      "title": "Reported isotherm and kinetic model parameters"
+    },
+    "model_coefficients": {
+      "file": "6_model_coefficients.csv",
+      "role": "reference",
+      "title": "Published model coefficients (as supplied; see note above for the intercept/A fix)",
+      "x": null,
+      "y": null,
+      "columns": {
+        "term": "term",
+        "coefficient_units_form": "coefficient_units_form",
+        "coefficient": "coefficient"
+      },
+      "text_columns": ["term", "coefficient_units_form"],
+      "qe_source": null
+    },
+    "fit_statistics": {
+      "file": "4_fit_statistics.csv",
+      "role": "reference_raw",
+      "title": "Model fit statistics and lack-of-fit breakdown"
+    },
+    "ols_refit_coded": {
+      "file": "7_ols_refit_coded.csv",
+      "role": "reference",
+      "title": "Earlier coded-space OLS refit (superseded sanity check)",
+      "x": null,
+      "y": null,
+      "columns": {
+        "term": "term",
+        "ols_refit_coded_vs_actual": "ols_refit_coded_vs_actual",
+        "paper_eq4_coded_interpretation": "paper_eq4_coded_interpretation"
+      },
+      "text_columns": ["term", "paper_eq4_coded_interpretation"],
+      "qe_source": null
+    }
+  }
+}

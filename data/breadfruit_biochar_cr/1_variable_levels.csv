@@ -1,0 +1,5 @@
+variable_code,description,unit,level_-1_low,level_0_center,level_+1_high
+A,Dye initial concentration,mg/L,5,27.5,50
+B,Dosage of adsorbent,g/100 mL,0.5,1.25,2
+C,pH,-,6,7.5,9
+D,Time,min,30,135,240

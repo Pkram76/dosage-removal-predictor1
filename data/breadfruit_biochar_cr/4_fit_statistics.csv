@@ -1,0 +1,16 @@
+statistic,value
+std_dev,1.97
+mean,93.71
+C.V_pct,2.1
+PRESS,286.13
+R2,0.9708
+adj_R2,0.9416
+pred_R2,0.8462
+adeq_precision,19.927
+
+lack_of_fit_source,sum_of_squares,df,mean_square,F_value,p_value,remark
+linear,554.34,20,27.72,17.31,0.0067,
+2FI,436.65,14,31.19,19.48,0.0055,
+quadratic,47.94,10,4.79,2.99,0.151,Suggested
+cubic,6.58,2,3.29,2.05,0.2433,Aliased
+pure_error,6.4,4,1.6,,,

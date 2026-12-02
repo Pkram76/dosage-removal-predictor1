@@ -58,6 +58,18 @@ STANDARD_LABELS: Dict[str, str] = {
     "dose_g_per_100mL": "Adsorbent dose (g/100 mL)",
     "qt_mg_g": "qₜ (mg/g)",
     "rl": "Separation factor R_L",
+    # Box-Behnken / RSM reference tables (Pair 6)
+    "source": "Source", "sum_of_squares": "Sum of squares", "df": "df",
+    "mean_square": "Mean square", "F_value": "F value", "p_value": "p (Prob > F)", "remark": "Remark",
+    "variable_code": "Factor", "description": "Description", "unit": "Unit",
+    "level_low": "Level −1 (low)", "level_center": "Level 0 (centre)", "level_high": "Level +1 (high)",
+    "model_family": "Model family", "model_variant": "Variant", "parameter": "Parameter",
+    "value": "Value", "unit_or_context": "Unit / context", "run_or_scope": "Run / scope",
+    "term": "Term", "coefficient_units_form": "Coefficient form", "coefficient": "Coefficient",
+    "ols_refit_coded_vs_actual": "OLS refit (coded units)",
+    "paper_eq4_coded_interpretation": "Paper Eq. 4, read as coded (superseded check)",
+    "removal_pct_model": "Removal % – published model", "residual_pct": "Residual, actual − model (%)",
+    "A_coded": "A (coded)", "B_coded": "B (coded)", "C_coded": "C (coded)", "D_coded": "D (coded)",
 }
 
 QE_SOURCE_LABELS = {
@@ -132,6 +144,10 @@ class DatasetPair:
 
     def file_path(self, key: str) -> Path:
         return self.folder / self.dataset_meta(key)["file"]
+
+    def raw_text(self, key: str) -> str:
+        """Raw file contents for a 'reference_raw' dataset (not a single rectangular table)."""
+        return self.file_path(key).read_text(encoding="utf-8")
 
     # ----- loading --------------------------------------------------------
     def load_dataset(self, key: str) -> pd.DataFrame:
@@ -259,6 +275,12 @@ class DatasetPair:
         known = set(self.pollutants)
         for key in self.dataset_keys:
             dmeta = self.dataset_meta(key)
+            if dmeta.get("role") == "reference_raw":
+                # Not a single rectangular table (e.g. two stacked tables in one CSV);
+                # shown as raw reference text, never loaded through load_dataset().
+                if not self.file_path(key).exists():
+                    problems.append(f"{dmeta['file']}: file not found.")
+                continue
             try:
                 df = self.load_dataset(key)
             except (PairDataError, FileNotFoundError) as exc:

@@ -181,6 +181,45 @@ def render_surrogate_tab(pair: DatasetPair, surrogates: List[QuadraticSurrogate]
             "‡ Cₑ/qₑ are calculated from the predicted removal by mass balance.")
 
 
+def render_reference_raw_tab(pair: DatasetPair, key: str):
+    """
+    Reference file that is not a single rectangular table (role 'reference_raw'):
+    one or more tables stacked in the same CSV, separated by a blank line.
+    Shown as-is, split only for display; the file itself is never modified.
+    """
+    from io import StringIO
+
+    def _read_block(block: str):
+        try:
+            return pd.read_csv(StringIO(block))
+        except Exception:
+            pass
+        # Some rows carry one extra trailing comma (a phantom, always-empty last
+        # field) beyond the header's column count. Harmless, but ragged for the
+        # CSV parser; drop only that trailing empty field, row by row.
+        lines = block.split("\n")
+        n_cols = len(lines[0].split(","))
+        fixed = [lines[0]]
+        for line in lines[1:]:
+            fields = line.split(",")
+            while len(fields) > n_cols and fields[-1] == "":
+                fields.pop()
+            fixed.append(",".join(fields))
+        try:
+            return pd.read_csv(StringIO("\n".join(fixed)))
+        except Exception:
+            return None
+
+    text = pair.raw_text(key)
+    blocks = [b for b in text.replace("\r\n", "\n").split("\n\n") if b.strip()]
+    for block in blocks:
+        df = _read_block(block)
+        if df is None:
+            st.text(block)
+            continue
+        st.dataframe(df, use_container_width=True, hide_index=True)
+
+
 def render_reference_tab(pair: DatasetPair, key: str):
     """Reference dataset (e.g. the paper's BBD run table): table + notes, no analysis."""
     dmeta = pair.dataset_meta(key)
