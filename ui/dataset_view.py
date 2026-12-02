@@ -28,8 +28,10 @@ import streamlit as st
 
 from data.csv_pairs import DatasetPair, STANDARD_LABELS, QE_SOURCE_LABELS
 from models.quadratic_surrogate import build_surrogates
+from models.published_bbd_model import build_published_model
 from models import published_isotherms
-from ui.surrogate_view import render_surrogate_tab, render_reference_tab
+from ui.surrogate_view import render_surrogate_tab, render_reference_tab, render_reference_raw_tab
+from ui.published_model_view import render_published_model_tab
 from ui.visualizations import (
     RANK_EXPERIMENTAL, RANK_EXTRA, _apply_clean_layout, _operating_point_trace,
 )
@@ -426,7 +428,10 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
     st.markdown(f"**Adsorbent:** `{pair.meta.get('adsorbent', '')}` | **Pollutants:** "
                 + ", ".join(f"`{n} ({c})`" for c, n in pair.pollutants.items()))
     surrogates = build_surrogates(pair) if pair.meta.get("surrogates") else []
-    if surrogates:
+    published_model = build_published_model(pair) if pair.meta.get("published_model") else None
+    if published_model:
+        pass
+    elif surrogates:
         st.info(f"🎚️ **Quadratic surrogate pair.** {pair.meta.get('status_note', '')}")
     else:
         st.info("🔬 **Experimental data module**")
@@ -445,9 +450,12 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
     dosage_key = pair.meta.get("primary_dataset")
     support_keys = [k for k in analysis_keys if k != dosage_key]
 
-    reference_keys = [k for k in pair.dataset_keys if pair.dataset_meta(k).get("role") == "reference"]
+    reference_keys = [k for k in pair.dataset_keys
+                      if pair.dataset_meta(k).get("role") in ("reference", "reference_raw")]
 
     tab_labels = ["🎚️ Surrogate Predictor"] if surrogates else []
+    if published_model:
+        tab_labels += ["🎚️ Dosage Predictor"]
     if dosage_key in analysis_keys:
         tab_labels += [ANALYSES[pair.dataset_meta(dosage_key)["x"]]["tab"], "📈 Interactive Visualizations"]
     tab_labels += [ANALYSES[pair.dataset_meta(k)["x"]]["tab"] for k in support_keys]
@@ -462,6 +470,10 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
     if surrogates:
         with next(t):
             render_surrogate_tab(pair, surrogates)
+
+    if published_model:
+        with next(t):
+            render_published_model_tab(pair, published_model, pair.meta["primary_dataset"])
 
     if dosage_key in analysis_keys:
         with next(t):
@@ -484,20 +496,32 @@ def render_dataset_pair(pair: DatasetPair, code: str, compare: bool):
         with next(t):
             _render_analysis(pair, key, code, codes)
 
+    def _render_reference(key: str):
+        if pair.dataset_meta(key).get("role") == "reference_raw":
+            render_reference_raw_tab(pair, key)
+        else:
+            render_reference_tab(pair, key)
+
     if len(reference_keys) == 1:
         with next(t):
-            render_reference_tab(pair, reference_keys[0])
+            _render_reference(reference_keys[0])
     elif reference_keys:
         with next(t):
             for key in reference_keys:
                 st.markdown(f"### {pair.dataset_meta(key)['title']}")
-                render_reference_tab(pair, key)
+                _render_reference(key)
                 st.markdown("---")
 
     with next(t):
         rows = []
         for key in pair.dataset_keys:
             dmeta = pair.dataset_meta(key)
+            if dmeta.get("role") == "reference_raw":
+                rows.append({
+                    "Dataset": dmeta["title"], "File": dmeta["file"], "Role": dmeta.get("role", ""),
+                    **{f"Rows – {c}": "—" for c in pair.pollutants}, "qₑ in file": "—",
+                })
+                continue
             counts = pair.load_dataset(key)["pollutant"].value_counts()
             rows.append({
                 "Dataset": dmeta["title"],

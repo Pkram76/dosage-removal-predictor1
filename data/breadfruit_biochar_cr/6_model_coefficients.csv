@@ -1,0 +1,15 @@
+term,coefficient_units_form,coefficient
+A,actual_units (Eq. 4),-17.78963
+B,actual_units (Eq. 4),9.15344
+C,actual_units (Eq. 4),13.42143
+D,actual_units (Eq. 4),0.19569
+AB,actual_units (Eq. 4),-0.13007
+AC,actual_units (Eq. 4),-0.098444
+AD,actual_units (Eq. 4),-0.000994709
+BC,actual_units (Eq. 4),-0.74444
+BD,actual_units (Eq. 4),-0.00812698
+CD,actual_units (Eq. 4),-0.016714
+A^2,actual_units (Eq. 4),-0.014739
+B^2,actual_units (Eq. 4),0.99674
+C^2,actual_units (Eq. 4),-0.3897
+D^2,actual_units (Eq. 4),-6.18443e-05

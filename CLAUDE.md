@@ -37,8 +37,9 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Stages 1–5 (engine extraction, data, unit tests, notebook parity) done.
 - Stage 6 (Streamlit app: `app.py`, `ui/`) built.
 - Full history and every benchmark number: `handoff/PROJECT_KNOWLEDGE_ARCHIVE.md`.
-- Working branch: **`all-pairs`** (owner, 27 Nov 2026) holds Pairs 1–5; add every future pair here.
-  `feature/pair3-oak-cupule` and `feature/pair4-rumex-mo` are contained in it and kept as history.
+- Working branch: **`all-pairs`** (owner, 27 Nov 2026) holds Pairs 1–6; add every future pair here.
+  `feature/pair3-oak-cupule`, `feature/pair4-rumex-mo` and `feature/pair6-breadfruit-biochar-cr`
+  are contained in it and kept as history (Pair 6 merged 2 Dec 2026, owner reviewed live first).
 - The C28 reference notebook in the root has an old local edit; owner decided (27 Nov 2026) to
   keep it as is. Leave it uncommitted and untouched; the pristine copy is in `.notebooks_backup/`.
 - Deployment target: Streamlit Community Cloud, branch `all-pairs`, main file `app.py`.
@@ -51,6 +52,34 @@ Notes for Claude (and any coding assistant) working in this folder.
 | 3 | Oak cupule AC – Crystal Violet & Naphthol Blue Black (Alkhabbas et al., IJERPH 2023) | `data/oak_cupule_cv_nbb/` | Data-only |
 | 4 | Rumex abyssinicus – Methyl Orange (Abewaa et al., Heliyon 2023) | `data/rumex_abyssinicus_mo/`, `models/quadratic_surrogate.py` | Quadratic surrogate (owner's choice, 23 Nov 2026) |
 | 5 | Forsterite (Mg₂SiO₄) nanoparticles – Evans Blue (Magdy et al., Sci Rep 2024) | `data/forsterite_ebd/`, `models/published_isotherms.py` | Data-only, interactive (merged 30 Nov 2026) |
+| 6 | Breadfruit leaf biochar – Congo Red (Bhatlu et al., Adsorption Sci. & Technol. 2023) | `data/breadfruit_biochar_cr/`, `models/published_bbd_model.py` | Published RSM-BBD model, evaluated as reported (owner's choice, 2 Dec 2026) |
+
+### Pair 6 notes (published response-surface model)
+- Unlike Pair 4, this paper gives a real, validated quadratic model (its "Eq. 4") in actual
+  units over 4 factors (A = C₀, B = dosage, C = pH, D = time). Nothing is fitted by the app;
+  the equation is evaluated exactly as published (`models/published_bbd_model.py`, mirroring
+  how `models/published_isotherms.py` treats Pair 5's isotherm curves).
+- Owner's choice (2 Dec 2026): dosage stays the only adjustable slider by default (central
+  objective); C₀/pH/time are fixed at the design's centre point, changeable only in an
+  "Advanced" expander — not separate prediction inputs.
+- **Data-quality fix, not a code bug:** the owner's `6_model_coefficients.csv` lists the
+  intercept under the term label "A" (−17.78963) and omits the true linear-A coefficient.
+  Recovered by refitting the same quadratic form by OLS to the owner's own 29-run table
+  (`2_bbd_experiments.csv`): R² = 0.97079 vs. measured removal (paper reports 0.9708),
+  R² > 0.999 vs. the file's own `predicted_removal_pct` column, every other coefficient
+  matches the file exactly. Recovered: intercept = −17.78963, A = 2.28584. The original CSV
+  is untouched; `pair.json` → `published_model.coefficients` holds the corrected set, with
+  the derivation recorded in `coefficient_source_note`. `7_ols_refit_coded.csv` was an
+  earlier, now-superseded coded-space sanity check kept for reference.
+- `4_fit_statistics.csv` (two stacked tables, different headers, one CSV) and
+  `5_isotherm_kinetic_parameters.csv` (some data rows carry one extra trailing comma beyond
+  the header's column count) don't fit the single-rectangular-table loader. Added a new
+  dataset role, `"reference_raw"` (`data/csv_pairs.py`, `ui/surrogate_view.render_reference_raw_tab`),
+  for a reference file shown read-only without going through the generic column-mapped
+  loader — generic, available to any future pair with similar files.
+- Model behaviour: never negative over the full design space; ~20 % of the space (always at
+  its extreme corners) predicts slightly above 100 %, same harmless overshoot as Pair 4,
+  handled the same way (capped display + note).
 
 ### Adding a new pair (data-only)
 1. Create `data/<adsorbent>_<pollutants>/` and copy the owner's CSV files in **unchanged**.
@@ -66,7 +95,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Pair 3 citation (owner, 2 Dec 2026): Alkhabbas M, Al-Ma'abreh AM, Edris G, Saleh T, Alhmood H.
   Adsorption of Anionic and Cationic Dyes on Activated Carbon Prepared from Oak Cupules: Kinetics
   and Thermodynamics Studies. Int J Environ Res Public Health. 2023;20(4):3280.
-  doi:10.3390/ijerph20043280.
+  doi:10.3390/ijerph20043280
 
 ### Pair 5 notes (data-only)
 - Owner: "as interactive as possible, don't force interactivity". No dosage model: the dosage
@@ -96,7 +125,7 @@ Notes for Claude (and any coding assistant) working in this folder.
   The Pair 4 CSV values come from the owner's extraction of the paper and are taken as correct.
 
 ## Running things
-- Tests: `python -m pytest -q` (96 tests; `pytest.ini` limits collection to `tests/`).
+- Tests: `python -m pytest -q` (106 tests; `pytest.ini` limits collection to `tests/`).
   Run them after every code change. Test-only packages: `requirements-dev.txt`.
 - App: `streamlit run app.py`; on the owner's laptop double-click `run_app.bat`, which also
   turns on polling + reload-on-save (needed for OneDrive) for that run only.
