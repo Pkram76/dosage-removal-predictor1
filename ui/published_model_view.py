@@ -107,8 +107,6 @@ def render_published_model_tab(pair: DatasetPair, model: PublishedBBDModel, runs
 
     fixed = {"A": model.center_values()["A"], "C": model.center_values()["C"], "D": model.center_values()["D"]}
     with st.expander("⚙️ Change fixed conditions (initial concentration, pH, contact time)", expanded=False):
-        st.caption("Supporting variables — held fixed here, not extra prediction inputs. "
-                   "Defaults are the design's centre point.")
         c1, c2, c3 = st.columns(3)
         fixed["A"] = c1.slider("Initial conc. C₀ (mg/L)", *model.range_of("A"), value=fixed["A"],
                                step=_STEP["A"], key=f"pub_A_{pair.pair_id}")
