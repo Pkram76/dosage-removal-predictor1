@@ -6,7 +6,7 @@
   "adsorbent": "Oak cupule activated carbon",
   "status": "data_only",
   "status_note": "Data-only: no prediction model has been chosen for this pair yet. The dosage–removal data will be examined first and a modelling approach decided jointly before any prediction is added.",
-  "citation": "",
+  "citation": "Alkhabbas M, Al-Ma'abreh AM, Edris G, Saleh T, Alhmood H. Adsorption of Anionic and Cationic Dyes on Activated Carbon Prepared from Oak Cupules: Kinetics and Thermodynamics Studies. Int J Environ Res Public Health. 2023;20(4):3280. doi:10.3390/ijerph20043280",
   "pollutant_column": "dye",
   "pollutants": {
     "CV": {"name": "Crystal Violet"},
