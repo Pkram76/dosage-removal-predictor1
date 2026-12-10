@@ -60,8 +60,15 @@ def get_cached_dataset_pairs():
 
 
 @st.cache_data
-def get_cached_refit(_system) -> Dict[str, Any]:
-    """Execute and cache non-linear regression on experimental data."""
+def get_cached_refit(_system, system_id: str) -> Dict[str, Any]:
+    """
+    Execute and cache non-linear regression on experimental data.
+
+    `system_id` is a plain, hashable identifier included only so Streamlit's
+    cache key actually varies by system -- `_system` itself is underscore-
+    prefixed and skipped for hashing, so without this the cache would return
+    whichever system's refit was computed first for every pair thereafter.
+    """
     return _system.refit_models()
 
 
@@ -230,7 +237,7 @@ def render_sidebar():
     # Always compute the refit (it's cheap and cached) so its covariance matrices
     # are available for uncertainty bands, even in Benchmark mode where the
     # *displayed* parameter values stay the fixed, notebook-verified ones below.
-    refit_results = get_cached_refit(system)
+    refit_results = get_cached_refit(system, system.system_id)
 
     if param_mode == "Re-fit Models Dynamically":
         active_params = refit_results
