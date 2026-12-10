@@ -32,6 +32,7 @@ from ui.components import (
     render_domain_status,
     render_kumar_discrepancy_expander
 )
+from models.uncertainty import adjusted_r2, aic_aicc
 
 # -----------------------------------------------------------------------------
 # Page Configuration (Must be first Streamlit command)
@@ -87,7 +88,9 @@ def get_cached_c28_isotherms(
     current_ce: Optional[float],
     current_qe: Optional[float],
     active_model: str,
-    params: Optional[Dict[str, Any]]
+    params: Optional[Dict[str, Any]],
+    _band_source: Optional[Dict[str, Any]] = None,
+    show_band: bool = True,
 ):
     """Generate and cache the C28 equilibrium isotherm plot."""
     return plot_c28_isotherms(
@@ -95,7 +98,9 @@ def get_cached_c28_isotherms(
         current_ce=current_ce,
         current_qe=current_qe,
         active_model=active_model,
-        params=params
+        params=params,
+        band_source=_band_source,
+        show_band=show_band,
     )
 
 
@@ -106,7 +111,9 @@ def get_cached_c28_dosage_removal(
     current_dosage: Optional[float],
     current_removal: Optional[float],
     active_model: str,
-    params: Optional[Dict[str, Any]]
+    params: Optional[Dict[str, Any]],
+    _band_source: Optional[Dict[str, Any]] = None,
+    show_band: bool = True,
 ):
     """Generate and cache the C28 removal vs dosage plot."""
     return plot_c28_dosage_removal_curve(
@@ -115,7 +122,9 @@ def get_cached_c28_dosage_removal(
         current_dosage=current_dosage,
         current_removal=current_removal,
         active_model=active_model,
-        params=params
+        params=params,
+        band_source=_band_source,
+        show_band=show_band,
     )
 
 
@@ -126,7 +135,9 @@ def get_cached_silversol_removal(
     current_dosage: Optional[float],
     current_removal: Optional[float],
     show_separate_baselines: bool,
-    params: Optional[Dict[str, Any]]
+    params: Optional[Dict[str, Any]],
+    _band_source: Optional[Dict[str, Any]] = None,
+    show_band: bool = True,
 ):
     """Generate and cache the Silversol dose-response removal plot."""
     return plot_silversol_removal_curves(
@@ -135,7 +146,9 @@ def get_cached_silversol_removal(
         current_dosage=current_dosage,
         current_removal=current_removal,
         show_separate_baselines=show_separate_baselines,
-        params=params
+        params=params,
+        band_source=_band_source,
+        show_band=show_band,
     )
 
 
@@ -145,7 +158,9 @@ def get_cached_silversol_capacity(
     current_c0: Optional[float],
     current_dosage: Optional[float],
     current_qe: Optional[float],
-    params: Optional[Dict[str, Any]]
+    params: Optional[Dict[str, Any]],
+    _band_source: Optional[Dict[str, Any]] = None,
+    show_band: bool = True,
 ):
     """Generate and cache the Silversol capacity vs dosage plot."""
     return plot_silversol_capacity_curves(
@@ -153,7 +168,9 @@ def get_cached_silversol_capacity(
         current_c0=current_c0,
         current_dosage=current_dosage,
         current_qe=current_qe,
-        params=params
+        params=params,
+        band_source=_band_source,
+        show_band=show_band,
     )
 
 
@@ -210,11 +227,12 @@ def render_sidebar():
         )
     )
 
-    active_params = None
-    refit_results = None
+    # Always compute the refit (it's cheap and cached) so its covariance matrices
+    # are available for uncertainty bands, even in Benchmark mode where the
+    # *displayed* parameter values stay the fixed, notebook-verified ones below.
+    refit_results = get_cached_refit(system)
 
     if param_mode == "Re-fit Models Dynamically":
-        refit_results = get_cached_refit(system)
         active_params = refit_results
         st.sidebar.success("✅ Models re-fitted successfully via SciPy.")
     else:
@@ -405,6 +423,13 @@ def main():
     # =========================================================================
     with tab_vis:
         st.subheader("Interactive Scientific Plots")
+        show_band = st.checkbox(
+            "Show uncertainty band (90% interval)", value=True,
+            help="A shaded region around the active curve showing how much the prediction could "
+                 "reasonably shift, given the uncertainty in the fitted parameters (from the same "
+                 "curve_fit covariance used in the Scientific Audit tab). Sampled by Monte Carlo "
+                 "with a fixed random seed, so it's identical every time for the same inputs."
+        )
 
         if system.system_id == "c28_mb":
             vis_col1, vis_col2 = st.columns(2)
@@ -415,7 +440,9 @@ def main():
                     current_ce=ce,
                     current_qe=qe,
                     active_model=active_model,
-                    params=active_params
+                    params=active_params,
+                    _band_source=refit_results,
+                    show_band=show_band,
                 )
                 st.plotly_chart(fig_iso, use_container_width=True)
                 st.caption(
@@ -430,7 +457,9 @@ def main():
                     current_dosage=dosage,
                     current_removal=removal,
                     active_model=active_model,
-                    params=active_params
+                    params=active_params,
+                    _band_source=refit_results,
+                    show_band=show_band,
                 )
                 st.plotly_chart(fig_rem, use_container_width=True)
                 st.caption(
@@ -451,12 +480,15 @@ def main():
                     current_dosage=dosage,
                     current_removal=removal,
                     show_separate_baselines=show_sep,
-                    params=active_params
+                    params=active_params,
+                    _band_source=refit_results,
+                    show_band=show_band,
                 )
                 st.plotly_chart(fig_silver_rem, use_container_width=True)
                 st.caption(
                     "**Dose-Response Removal:** Concentration-aware saturation curves across baseline concentrations. "
-                    "Green shaded band highlights the validated experimental domain [5, 35] g/L."
+                    "Green shaded band highlights the validated experimental domain [5, 35] g/L; the lighter red "
+                    "band is the 90% uncertainty interval around the curve at your selected C₀."
                 )
 
             with vis_col2:
@@ -465,7 +497,9 @@ def main():
                     current_c0=c0,
                     current_dosage=dosage,
                     current_qe=qe,
-                    params=active_params
+                    params=active_params,
+                    _band_source=refit_results,
+                    show_band=show_band,
                 )
                 st.plotly_chart(fig_silver_qe, use_container_width=True)
                 st.caption(
@@ -566,19 +600,32 @@ def main():
         st.markdown("#### 🔍 Model Parameters & Goodness-of-Fit Metrics")
 
         if system.system_id == "c28_mb":
+            n_obs = len(system.get_experimental_data())
             rows = []
             for m_name in system.supported_models:
                 m_data = active_params[m_name]
                 p_dict = m_data['param_dict']
+                k_params = len(p_dict)
                 p_str = ", ".join([f"{k} = {v:.6f}" for k, v in p_dict.items()])
+                adj_r2 = adjusted_r2(m_data['R_squared'], n_obs, k_params)
+                aicc = aic_aicc(n_obs, k_params, m_data['SSE'])["AICc"]
                 rows.append({
                     "Model": m_name,
                     "Fitted Parameters": p_str,
+                    "k (params)": k_params,
                     "R²": f"{m_data['R_squared']:.6f}",
+                    "Adj. R²": f"{adj_r2:.6f}" if adj_r2 is not None else "n/a",
                     "RMSE (mg/g)": f"{m_data['RMSE']:.6f}",
-                    "SSE (mg/g)²": f"{m_data['SSE']:.6f}"
+                    "SSE (mg/g)²": f"{m_data['SSE']:.6f}",
+                    "AICc": f"{aicc:.3f}" if aicc is not None else "n/a",
                 })
             st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+            st.caption(
+                f"n = {n_obs} experimental points. **Adjusted R²** and **AICc** penalise extra fitted "
+                "parameters (Sips has 3, Langmuir/Freundlich have 2), so they're the fairer way to compare "
+                "models of different complexity than plain R² alone. Lower AICc is better; differences "
+                "under ~2 are not considered meaningful."
+            )
 
             if param_mode == "Re-fit Models Dynamically" and refit_results is not None:
                 st.markdown("##### ⚖️ Dynamic Re-fit vs. Benchmark Delta Table")

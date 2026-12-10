@@ -15,6 +15,7 @@ import plotly.graph_objects as go
 
 from models.isotherms import langmuir, freundlich, sips, saturation, shared_saturation
 from models.solvers import solve_batch_mass_balance_brent, solve_dose_response_mass_balance
+from models.uncertainty import mc_param_draws, percentile_band
 
 
 # Standardized color palette for scientific consistency
@@ -92,18 +93,42 @@ def _operating_point_trace(x: float, y: float, label: str, hover: str, right: bo
     )
 
 
+def _band_trace(x: np.ndarray, lo: np.ndarray, hi: np.ndarray, color: str, name: str) -> go.Scatter:
+    """
+    A shaded 90% uncertainty band (one filled trace: up along `hi`, back along
+    `lo`), drawn as a single legend entry. `color` is an 'rgba(...)' fill.
+    """
+    x_band = np.concatenate([x, x[::-1]])
+    y_band = np.concatenate([hi, lo[::-1]])
+    return go.Scatter(
+        x=x_band, y=y_band,
+        mode='lines', fill='toself',
+        fillcolor=color, line=dict(width=0),
+        name=name, legendrank=RANK_MODEL - 1,
+        hoverinfo='skip',
+    )
+
+
 def plot_c28_isotherms(
     system,
     current_ce: Optional[float] = None,
     current_qe: Optional[float] = None,
     active_model: str = "Sips",
-    params: Optional[Dict[str, Any]] = None
+    params: Optional[Dict[str, Any]] = None,
+    band_source: Optional[Dict[str, Any]] = None,
+    show_band: bool = True,
 ) -> go.Figure:
     """
     Generate interactive equilibrium isotherm plot for C28 Methylene Blue.
 
     Plots experimental (Ce, qe) observations alongside fitted Langmuir,
     Freundlich, and Sips continuous curves, highlighting the current operating point.
+
+    `band_source`, when given, is a refit-results dict (same shape as
+    `system.refit_models()`) holding each model's covariance matrix; a shaded
+    90% uncertainty band is drawn around the *active* model's curve only,
+    sampled from that covariance. It never changes which curve is drawn --
+    only adds a band around it.
     """
     df_exp = system.get_experimental_data()
     ce_max = max(df_exp['Ce (mg/L)'].max() * 1.15, 350.0)
@@ -139,6 +164,27 @@ def plot_c28_isotherms(
                     line=dict(color='white', width=1.5)),
         hovertemplate="<b>Experimental point</b><br>Ce: %{x:.2f} mg/L<br>qe: %{y:.2f} mg/g<extra></extra>"
     ))
+
+    # Uncertainty band for the active model only (drawn before its curve, so it sits behind it)
+    if show_band and band_source is not None and active_model in band_source:
+        fn_map = {'Sips': sips, 'Freundlich': freundlich, 'Langmuir': langmuir}
+        active_fn = fn_map[active_model]
+        active_mean = params[active_model]['parameters']
+        active_cov = band_source[active_model].get('covariance')
+        if active_cov is not None:
+            # Clip to the same positivity bound the original curve_fit used:
+            # a drawn parameter at/below 0 is not physically valid for these
+            # isotherms (negative capacity or affinity) and would give NaN.
+            draws = np.clip(mc_param_draws(active_mean, active_cov, n_draws=1500), 1e-12, None)
+            curves_mc = np.array([active_fn(ce_grid, *p) for p in draws])
+            lo, hi = percentile_band(curves_mc)
+            lo = np.insert(lo, 0, 0.0)
+            hi = np.insert(hi, 0, 0.0)
+            fig.add_trace(_band_trace(
+                ce_grid_zero, lo, hi,
+                color='rgba(37, 99, 235, 0.15)',
+                name=f"{active_model} 90% band",
+            ))
 
     # Fitted isotherms (active model drawn thicker and labelled)
     curves = [
@@ -181,10 +227,17 @@ def plot_c28_dosage_removal_curve(
     current_dosage: Optional[float] = None,
     current_removal: Optional[float] = None,
     active_model: str = "Sips",
-    params: Optional[Dict[str, Any]] = None
+    params: Optional[Dict[str, Any]] = None,
+    band_source: Optional[Dict[str, Any]] = None,
+    show_band: bool = True,
 ) -> go.Figure:
     """
     Generate interactive Removal % vs. Dosage curve for C28 at a specified C0.
+
+    `band_source`/`show_band`: see `plot_c28_isotherms`. The band here is
+    built by solving the same implicit mass-balance equation once per Monte
+    Carlo parameter draw (fewer draws than the isotherm band, since each one
+    costs a root-find at every dosage grid point).
     """
     d_max = max(5.0, (current_dosage * 1.25) if current_dosage else 5.0)
     dosage_grid = np.linspace(0.0, d_max, 80)
@@ -201,6 +254,28 @@ def plot_c28_dosage_removal_curve(
         rem_list.append(r)
 
     fig = go.Figure()
+
+    # Uncertainty band (drawn first, so it sits behind the curve)
+    if show_band and band_source is not None and active_model in band_source:
+        active_cov = band_source[active_model].get('covariance')
+        if active_cov is not None:
+            draws = np.clip(mc_param_draws(p, active_cov, n_draws=200), 1e-12, None)
+            rem_rows = []
+            for draw in draws:
+                try:
+                    row = [solve_batch_mass_balance_brent(c0, d, fn, draw)[2] for d in dosage_grid]
+                except (ValueError, RuntimeError):
+                    # A wild parameter draw occasionally fails to bracket a root;
+                    # skip that one draw rather than fail the whole band.
+                    continue
+                rem_rows.append(row)
+            rem_mc = np.array(rem_rows) if rem_rows else np.tile(rem_list, (1, 1))
+            lo, hi = percentile_band(rem_mc)
+            fig.add_trace(_band_trace(
+                dosage_grid, lo, hi,
+                color='rgba(37, 99, 235, 0.15)',
+                name=f"{active_model} 90% band",
+            ))
 
     fig.add_trace(go.Scatter(
         x=dosage_grid,
@@ -247,7 +322,9 @@ def plot_silversol_removal_curves(
     current_dosage: Optional[float] = None,
     current_removal: Optional[float] = None,
     show_separate_baselines: bool = False,
-    params: Optional[Dict[str, Any]] = None
+    params: Optional[Dict[str, Any]] = None,
+    band_source: Optional[Dict[str, Any]] = None,
+    show_band: bool = True,
 ) -> go.Figure:
     """
     Generate interactive 2D Dose-Response Removal curves for Silversol Pb(II).
@@ -266,6 +343,21 @@ def plot_silversol_removal_curves(
     a, b, k = params['Shared Concentration-Aware']['parameters']
 
     fig = go.Figure()
+
+    # Uncertainty band around the curve for the *currently selected* C0 only
+    # (drawn first, so it sits behind everything else) -- banding all three
+    # standard curves plus a custom one would just be visual noise.
+    if show_band and current_c0 is not None and band_source is not None:
+        shared_cov = band_source.get('Shared Concentration-Aware', {}).get('covariance')
+        if shared_cov is not None:
+            draws = mc_param_draws((a, b, k), shared_cov, n_draws=1500)
+            rem_mc = np.array([shared_saturation((d_grid, current_c0), *draw) for draw in draws])
+            lo, hi = percentile_band(rem_mc)
+            fig.add_trace(_band_trace(
+                d_grid, lo, hi,
+                color='rgba(220, 38, 38, 0.10)',
+                name=f"90% band, C₀ = {current_c0:.0f} mg/L",
+            ))
 
     # Validated experimental domain shading (5 to 35 g/L)
     fig.add_vrect(
@@ -366,7 +458,9 @@ def plot_silversol_capacity_curves(
     current_c0: Optional[float] = None,
     current_dosage: Optional[float] = None,
     current_qe: Optional[float] = None,
-    params: Optional[Dict[str, Any]] = None
+    params: Optional[Dict[str, Any]] = None,
+    band_source: Optional[Dict[str, Any]] = None,
+    show_band: bool = True,
 ) -> go.Figure:
     """
     Generate interactive Equilibrium Capacity (qe) vs. Dosage curves for Silversol Pb(II).
@@ -381,6 +475,22 @@ def plot_silversol_capacity_curves(
     a, b, k = params['Shared Concentration-Aware']['parameters']
 
     fig = go.Figure()
+
+    # Uncertainty band around the curve for the currently selected C0 only
+    if show_band and current_c0 is not None and band_source is not None:
+        shared_cov = band_source.get('Shared Concentration-Aware', {}).get('covariance')
+        if shared_cov is not None:
+            draws = mc_param_draws((a, b, k), shared_cov, n_draws=1500)
+            qe_mc = np.array([
+                (current_c0 * shared_saturation((d_grid, current_c0), *draw)) / (100.0 * d_grid)
+                for draw in draws
+            ])
+            lo, hi = percentile_band(qe_mc)
+            fig.add_trace(_band_trace(
+                d_grid, lo, hi,
+                color='rgba(220, 38, 38, 0.10)',
+                name=f"90% band, C₀ = {current_c0:.0f} mg/L",
+            ))
 
     # Validated experimental domain shading (5 to 35 g/L)
     fig.add_vrect(

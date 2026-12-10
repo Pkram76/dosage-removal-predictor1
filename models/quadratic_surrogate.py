@@ -18,6 +18,8 @@ from typing import Dict, List
 
 import numpy as np
 
+from models.uncertainty import aic_aicc
+
 
 @dataclass
 class QuadraticSurrogate:
@@ -29,6 +31,7 @@ class QuadraticSurrogate:
     y: np.ndarray
     label: str = ""
     coeffs: np.ndarray = field(init=False)   # (b0, b1, b2)
+    cov: np.ndarray = field(init=False)      # covariance of (b0, b1, b2), for uncertainty bands
     stats: Dict[str, float] = field(init=False)
 
     def __post_init__(self):
@@ -37,7 +40,16 @@ class QuadraticSurrogate:
         if len(self.x) < 4:
             raise ValueError("A quadratic surrogate needs at least 4 points (3 coefficients + 1 check).")
         self.coeffs = self._fit(self.x, self.y)
+        self.cov = self._covariance(self.x)
         self.stats = self._statistics()
+
+    def _covariance(self, x: np.ndarray) -> np.ndarray:
+        """Ordinary-least-squares covariance of (b0, b1, b2): sigma^2 * (A^T A)^-1."""
+        n, k = len(x), 3
+        resid = self.y - self.predict(x)
+        sigma2 = float(resid @ resid) / max(n - k, 1)
+        A = np.column_stack([np.ones_like(x), x, x ** 2])
+        return sigma2 * np.linalg.pinv(A.T @ A)
 
     @staticmethod
     def _fit(x: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -78,6 +90,7 @@ class QuadraticSurrogate:
             keep = np.arange(n) != i
             loo[i] = np.polyval(self._fit(self.x[keep], self.y[keep])[::-1], self.x[i])
         loo_r2 = 1 - float(((self.y - loo) ** 2).sum()) / ss_tot
+        aicc = aic_aicc(n, 3, ss_res)["AICc"]
         return {
             "n": n,
             "R2": r2,
@@ -85,6 +98,7 @@ class QuadraticSurrogate:
             "LOO_R2": loo_r2,
             "RMSE": float(np.sqrt(ss_res / n)),
             "max_abs_residual": float(np.abs(resid).max()),
+            "AICc": aicc,
         }
 
     def equation(self, x_symbol: str = "x", decimals: int = 4) -> str:

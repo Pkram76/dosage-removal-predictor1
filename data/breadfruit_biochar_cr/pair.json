@@ -41,7 +41,10 @@
     "r2_reported": 0.9708,
     "adj_r2_reported": 0.9416,
     "pred_r2_reported": 0.8462,
-    "coefficient_source_note": "6_model_coefficients.csv (as supplied) lists the model's intercept under the term label 'A' (−17.78963) and does not include a separate row for the true linear-A coefficient. Recovered by refitting this exact quadratic form by ordinary least squares to this pair's own 29-run table (2_bbd_experiments.csv, columns actual_removal_pct): the refit reproduces R² = 0.97079 against measured removal and R² > 0.999 against the file's own predicted_removal_pct column, matches every other coefficient in 6_model_coefficients.csv exactly, and recovers intercept = −17.78963, A = 2.28584. 6_model_coefficients.csv is kept unmodified; the corrected values above are what the app evaluates. 7_ols_refit_coded.csv is an earlier coded-space sanity check (kept for reference) that is superseded by this actual-units refit."
+    "std_dev_reported": 1.97,
+    "residual_df": 14,
+    "coefficient_source_note": "6_model_coefficients.csv (as supplied) lists the model's intercept under the term label 'A' (−17.78963) and does not include a separate row for the true linear-A coefficient. Recovered by refitting this exact quadratic form by ordinary least squares to this pair's own 29-run table (2_bbd_experiments.csv, columns actual_removal_pct): the refit reproduces R² = 0.97079 against measured removal and R² > 0.999 against the file's own predicted_removal_pct column, matches every other coefficient in 6_model_coefficients.csv exactly, and recovers intercept = −17.78963, A = 2.28584. 6_model_coefficients.csv is kept unmodified; the corrected values above are what the app evaluates. 7_ols_refit_coded.csv is an earlier coded-space sanity check (kept for reference) that is superseded by this actual-units refit.",
+    "std_dev_source_note": "std_dev (1.97) and residual_df (14) are taken directly from 4_fit_statistics.csv ('Std. Dev.' row), and cross-checked against 3_anova.csv's own Residual row (mean square 3.88, df 14; sqrt(3.88) = 1.97) — both already published by the paper. Used as-is to build the app's uncertainty band for this pair, per the owner's instruction (10 Dec 2026) to use what was 'implicit in the paper itself in an earlier table' rather than refit anything new."
   },
   "datasets": {
     "bbd_runs": {
