@@ -356,7 +356,7 @@ def plot_silversol_removal_curves(
             fig.add_trace(_band_trace(
                 d_grid, lo, hi,
                 color='rgba(220, 38, 38, 0.10)',
-                name=f"90% band, C₀ = {current_c0:.0f} mg/L",
+                name="90% band (selected C₀)",
             ))
 
     # Validated experimental domain shading (5 to 35 g/L)
@@ -391,15 +391,19 @@ def plot_silversol_removal_curves(
             hovertemplate=f"<b>Experimental, C₀ = {int(c0_val)} mg/L</b><br>Dosage: %{{x:.1f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
         ))
 
-    # Shared model curves for the three tested C0 levels
+    # Shared model curves for the three tested C0 levels (one legend entry for
+    # all three -- otherwise the legend grows to 7 one-per-row entries in this
+    # narrow column, which is the main thing that looked cluttered here).
     for i, (c0_val, col) in enumerate(conc_configs):
         r_shared = shared_saturation((d_grid, c0_val), a, b, k)
         fig.add_trace(go.Scatter(
             x=d_grid,
             y=r_shared,
             mode='lines',
-            name=f"Model, C₀ = {int(c0_val)} mg/L",
-            legendrank=RANK_MODEL + i,
+            name="Reference C₀ = 100/300/500 mg/L",
+            legendgroup='reference_curves',
+            showlegend=(i == 0),
+            legendrank=RANK_MODEL,
             line=dict(color=col, width=2.5),
             hovertemplate=f"<b>Model, C₀ = {int(c0_val)} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
         ))
@@ -428,7 +432,7 @@ def plot_silversol_removal_curves(
             x=d_grid,
             y=r_custom,
             mode='lines',
-            name=f"Model, selected C₀ = {current_c0:.0f} mg/L",
+            name=f"Selected C₀ = {current_c0:.0f} mg/L",
             legendrank=RANK_EXTRA + 1,
             line=dict(color=COLORS['custom_c0'], width=3, dash='dash'),
             hovertemplate=f"<b>Model, C₀ = {current_c0:.1f} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Removal: %{{y:.2f}}%<extra></extra>"
@@ -489,7 +493,7 @@ def plot_silversol_capacity_curves(
             fig.add_trace(_band_trace(
                 d_grid, lo, hi,
                 color='rgba(220, 38, 38, 0.10)',
-                name=f"90% band, C₀ = {current_c0:.0f} mg/L",
+                name="90% band (selected C₀)",
             ))
 
     # Validated experimental domain shading (5 to 35 g/L)
@@ -509,6 +513,9 @@ def plot_silversol_capacity_curves(
         (500.0, COLORS['shared_500']),
     ]
 
+    # One legend entry for all three reference curves (same consolidation as
+    # the removal chart, for the same reason -- fewer one-per-row legend
+    # lines in this narrow column).
     for i, (c0_val, col) in enumerate(conc_configs):
         rem = shared_saturation((d_grid, c0_val), a, b, k)
         qe = (c0_val * rem) / (100.0 * d_grid)
@@ -516,8 +523,10 @@ def plot_silversol_capacity_curves(
             x=d_grid,
             y=qe,
             mode='lines',
-            name=f"C₀ = {int(c0_val)} mg/L",
-            legendrank=RANK_MODEL + i,
+            name="Reference C₀ = 100/300/500 mg/L",
+            legendgroup='reference_curves',
+            showlegend=(i == 0),
+            legendrank=RANK_MODEL,
             line=dict(color=col, width=2.5),
             hovertemplate=f"<b>C₀ = {int(c0_val)} mg/L</b><br>Dosage: %{{x:.2f}} g/L<br>Capacity qₑ: %{{y:.2f}} mg/g<extra></extra>"
         ))
