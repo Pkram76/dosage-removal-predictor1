@@ -15,8 +15,9 @@ import streamlit as st
 
 from data.csv_pairs import DatasetPair, STANDARD_LABELS
 from models.quadratic_surrogate import QuadraticSurrogate
+from models.uncertainty import mc_param_draws, percentile_band
 from ui.visualizations import (
-    COLORS, RANK_EXPERIMENTAL, RANK_MODEL, _apply_clean_layout, _operating_point_trace,
+    COLORS, RANK_EXPERIMENTAL, RANK_MODEL, _apply_clean_layout, _operating_point_trace, _band_trace,
 )
 
 _X_INFO = {
@@ -27,11 +28,18 @@ _X_INFO = {
 
 
 def _surrogate_figure(pair: DatasetPair, s: QuadraticSurrogate, x_sel: float, r_sel: float,
-                      title: str) -> go.Figure:
+                      title: str, show_band: bool = True) -> go.Figure:
     lo, hi = s.x_range
     grid = np.linspace(lo, hi, 300)
     pred = s.predict(grid)
     fig = go.Figure()
+    if show_band:
+        draws = mc_param_draws(s.coeffs, s.cov, n_draws=1500)
+        curves_mc = np.array([b0 + b1 * grid + b2 * grid ** 2 for b0, b1, b2 in draws])
+        lo_y, hi_y = percentile_band(curves_mc)
+        fig.add_trace(_band_trace(
+            grid, lo_y, hi_y, color='rgba(37, 99, 235, 0.15)', name="90% band",
+        ))
     fig.add_trace(go.Scatter(
         x=s.x, y=s.y, mode="markers", name="Measured (from file)", legendrank=RANK_EXPERIMENTAL,
         marker=dict(color=COLORS["experimental"], size=11, line=dict(color="white", width=1.5)),
@@ -75,6 +83,7 @@ def _stats_table(surrogates: List[QuadraticSurrogate]) -> pd.DataFrame:
             "Adj. R²": round(s.stats["adj_R2"], 4),
             "Leave-one-out R²": round(s.stats["LOO_R2"], 4),
             "Max |residual| (%)": round(s.stats["max_abs_residual"], 2),
+            "AICc": round(s.stats["AICc"], 2) if s.stats["AICc"] is not None else "n/a",
         })
     return pd.DataFrame(rows)
 
@@ -90,7 +99,7 @@ def _conditions_text(pair: DatasetPair, dataset: str, x_name: str) -> str:
     return "Held fixed: " + " · ".join(parts)
 
 
-def _render_one(pair: DatasetPair, s: QuadraticSurrogate, principal: bool):
+def _render_one(pair: DatasetPair, s: QuadraticSurrogate, principal: bool, show_band: bool = True):
     info = _X_INFO[s.x_name]
     lo, hi = s.x_range
     measured = pair.load_dataset(s.dataset)
@@ -137,7 +146,7 @@ def _render_one(pair: DatasetPair, s: QuadraticSurrogate, principal: bool):
 
     title = ("Removal % vs adsorbent dosage (principal)" if principal
              else f"Removal % vs {STANDARD_LABELS[s.x_name].split(' (')[0][:1].lower() + STANDARD_LABELS[s.x_name].split(' (')[0][1:]}")
-    st.plotly_chart(_surrogate_figure(pair, s, x_sel, r_show, title), use_container_width=True,
+    st.plotly_chart(_surrogate_figure(pair, s, x_sel, r_show, title, show_band=show_band), use_container_width=True,
                     key=f"surfig_{pair.pair_id}_{s.x_name}")
 
 
@@ -145,9 +154,16 @@ def render_surrogate_tab(pair: DatasetPair, surrogates: List[QuadraticSurrogate]
     principal = [s for s in surrogates if s.dataset == pair.meta.get("primary_dataset")]
     others = [s for s in surrogates if s not in principal]
 
+    show_band = st.checkbox(
+        "Show uncertainty band (90% interval)", value=True,
+        help="A shaded region around each surrogate curve showing how much the prediction could "
+             "reasonably shift, given the uncertainty in its least-squares fit.",
+        key=f"band_toggle_{pair.pair_id}",
+    )
+
     st.subheader("Dosage → removal % (principal)")
     for s in principal:
-        _render_one(pair, s, principal=True)
+        _render_one(pair, s, principal=True, show_band=show_band)
         opt = pair.meta.get("reported_optimum")
         if opt and "dose_g_per_100mL" in opt:
             d_opt = opt["dose_g_per_100mL"] * 10.0
@@ -168,7 +184,7 @@ def render_surrogate_tab(pair: DatasetPair, surrogates: List[QuadraticSurrogate]
         for col, s in zip(cols, others):
             with col:
                 st.markdown(f"**{s.label}**")
-                _render_one(pair, s, principal=False)
+                _render_one(pair, s, principal=False, show_band=show_band)
 
     with st.expander("📐 Surrogate equations and fit quality", expanded=False):
         st.dataframe(_stats_table(surrogates), use_container_width=True, hide_index=True)
@@ -178,6 +194,8 @@ def render_surrogate_tab(pair: DatasetPair, surrogates: List[QuadraticSurrogate]
             "Leave-one-out R² refits without each point in turn and predicts it; it shows how "
             "well the curve does on a point it has not seen. With 5 points per study, treat these "
             "as interpolation tools inside the measured range, not mechanistic models. "
+            "AICc (corrected for so few points) is comparable across these surrogates since they "
+            "all have the same 3 parameters; lower is better. "
             "‡ Cₑ/qₑ are calculated from the predicted removal by mass balance.")
 
 

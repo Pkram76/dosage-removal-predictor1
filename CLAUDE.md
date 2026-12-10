@@ -81,6 +81,39 @@ Notes for Claude (and any coding assistant) working in this folder.
   its extreme corners) predicts slightly above 100 %, same harmless overshoot as Pair 4,
   handled the same way (capped display + note).
 
+### Uncertainty bands and model-comparison stats (owner, 10 Dec 2026)
+- New shared module `models/uncertainty.py`: `mc_param_draws` (fixed-seed Monte Carlo parameter
+  sampler, `seed=20261210`, so bands never jitter between reruns), `percentile_band` (5th/95th
+  percentile → "90% band", the convention used everywhere this appears), `adjusted_r2`,
+  `aic_aicc` (AIC/AICc, corrected for few data points relative to parameter count).
+- **Pairs 1 (C28) & 2 (Silversol):** a 90% band drawn around the *active/currently-selected*
+  curve only (not every candidate model or C₀ level), via Monte Carlo draws from
+  `refit_models()`'s `curve_fit` covariance — available in the Interactive Visualizations tab
+  behind a "Show uncertainty band" checkbox, on by default. Pair 1's audit table also gained
+  `k (params)`, `Adj. R²` and `AICc` columns so the 2-parameter isotherms (Langmuir, Freundlich)
+  are compared fairly against the 3-parameter Sips on only 6 points — this and the next item are
+  the "Adjusted R² and AIC/AICc" item from Ideas queued, now done.
+- **Pair 4 (quadratic surrogate):** same band mechanism (covariance tracked in
+  `QuadraticSurrogate.__post_init__`) plus an `AICc` column in its stats table, comparable across
+  the three one-variable surrogates since they all have 3 parameters.
+- **Pair 6 (published RSM-BBD model):** *not* a refit — per the owner's instruction, the band
+  uses the paper's own already-reported residual standard deviation (`std_dev=1.97`,
+  `residual_df=14`, from `4_fit_statistics.csv` / `3_anova.csv`, cross-checked:
+  `sqrt(3.88) = 1.97`), converted to a t-based 90% interval. Recorded in `pair.json` →
+  `published_model.std_dev_reported` / `.residual_df` / `.std_dev_source_note`. Consistent with
+  this pair's "evaluated as reported, nothing fitted by the app" principle.
+- **Bug found and fixed along the way:** `app.py`'s `get_cached_refit(_system)` had no hashable
+  argument (`_system` is underscore-prefixed, so Streamlit's `@st.cache_data` skips it when
+  hashing) — every pair shared one cache entry, so whichever system's refit ran first in the
+  session was silently reused for every other pair afterward. Caught live when Pair 2's band
+  didn't render (it was using Pair 1's cached isotherm-fit dict). Fixed by adding a plain
+  `system_id` argument so the cache key actually varies by system. This bug predates this
+  session's changes but was only quietly exercised before (`get_cached_refit` was previously
+  called only in "Re-fit Models Dynamically" mode) — worth knowing if the re-fit comparison
+  table ever looked wrong for a pair touched after another one earlier in a session.
+- Branch: `feature/uncertainty-and-model-stats` off `all-pairs`, not yet merged — owner to
+  review live first, same as Pair 6.
+
 ### Adding a new pair (data-only)
 1. Create `data/<adsorbent>_<pollutants>/` and copy the owner's CSV files in **unchanged**.
 2. Add `pair.json` (copy `data/oak_cupule_cv_nbb/pair.json`): map every original column
@@ -143,8 +176,11 @@ Notes for Claude (and any coding assistant) working in this folder.
   Deploy with **Python 3.11** (Advanced settings; cannot be changed without redeploying).
 
 ## Ideas queued (owner to prioritise)
-- Adjusted R² and AIC/AICc for fair model comparison (2 vs 3 parameters on 6 points).
-- Parameter confidence intervals from the `curve_fit` covariance; prediction bands.
+- ~~Adjusted R² and AIC/AICc for fair model comparison (2 vs 3 parameters on 6 points).~~ Done
+  10 Dec 2026 — see "Uncertainty bands and model-comparison stats" above.
+- ~~Parameter confidence intervals from the `curve_fit` covariance; prediction bands.~~ Done
+  10 Dec 2026 — same section.
 - More isotherms (Temkin, Redlich–Peterson).
-- CSV upload for new pollutant–adsorbent pairs via the registry.
+- Guided CSV upload for new pollutant–adsorbent pairs via the registry (owner: "upcoming weeks").
+- Cross-pair overview/comparison page (owner: "upcoming weeks").
 - Deploy on Streamlit Community Cloud.

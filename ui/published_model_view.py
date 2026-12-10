@@ -14,22 +14,39 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from scipy.stats import t as _student_t
 
 from data.csv_pairs import DatasetPair
 from models.published_bbd_model import PublishedBBDModel
-from ui.visualizations import COLORS, RANK_EXPERIMENTAL, RANK_MODEL, _apply_clean_layout, _operating_point_trace
+from ui.visualizations import COLORS, RANK_EXPERIMENTAL, RANK_MODEL, _apply_clean_layout, _operating_point_trace, _band_trace
 
 _STEP = {"A": 0.5, "B": 0.01, "C": 0.1, "D": 1.0}
 _FMT = {"A": "{:.1f}", "B": "{:.2f}", "C": "{:.1f}", "D": "{:.0f}"}
 
 
 def _sweep_figure(pair: DatasetPair, model: PublishedBBDModel, fixed: dict, b_sel: float,
-                   r_sel: float, runs: pd.DataFrame) -> go.Figure:
+                   r_sel: float, runs: pd.DataFrame, spec: dict, show_band: bool = True) -> go.Figure:
     lo, hi = model.range_of("B")
     grid = np.linspace(lo, hi, 200)
     pred = np.array([model.predict(A=fixed["A"], B=b, C=fixed["C"], D=fixed["D"]) for b in grid])
 
     fig = go.Figure()
+
+    # Band width from the paper's OWN already-published residual standard
+    # deviation / ANOVA residual d.f. (4_fit_statistics.csv, 3_anova.csv) —
+    # nothing refit here, consistent with this pair's "evaluated as reported"
+    # model. Converted to a 90% interval (t-based) to match the 5th/95th-
+    # percentile "90% band" convention used for Pairs 1, 2 and 4.
+    has_band_data = spec.get("std_dev_reported") is not None and spec.get("residual_df")
+    half_width = (_student_t.ppf(0.95, df=spec["residual_df"]) * spec["std_dev_reported"]
+                  if has_band_data else 0.0)
+    if show_band and has_band_data:
+        fig.add_trace(_band_trace(
+            grid, pred - half_width, pred + half_width,
+            color="rgba(37, 99, 235, 0.15)",
+            name="90% band (paper's reported residual std. dev.)",
+        ))
+
     fig.add_trace(go.Scatter(
         x=runs["dose_g_per_100mL"], y=runs["removal_pct"], mode="markers", name="Measured BBD runs",
         legendrank=RANK_EXPERIMENTAL,
@@ -55,8 +72,10 @@ def _sweep_figure(pair: DatasetPair, model: PublishedBBDModel, fixed: dict, b_se
     ))
     subtitle = (f"C₀={fixed['A']:g} mg/L · pH={fixed['C']:g} · t={fixed['D']:g} min held fixed "
                 "· measured points vary all 4 factors together")
-    data_lo = min(float(pred.min()), float(runs["removal_pct"].min()))
-    data_hi = max(float(pred.max()), float(runs["removal_pct"].max()))
+    band_lo = pred.min() - half_width if (show_band and has_band_data) else pred.min()
+    band_hi = pred.max() + half_width if (show_band and has_band_data) else pred.max()
+    data_lo = min(float(band_lo), float(runs["removal_pct"].min()))
+    data_hi = max(float(band_hi), float(runs["removal_pct"].max()))
     y_lo = max(0.0, 5 * ((data_lo - 5) // 5))
     y_hi = max(105.0, data_hi + 3) if data_hi > 100 else data_hi + 5
     return _apply_clean_layout(
@@ -138,8 +157,14 @@ def render_published_model_tab(pair: DatasetPair, model: PublishedBBDModel, runs
                    "above 100 %. This happens at the edges of the design space (about a fifth of it); "
                    "shown capped at 100 %.")
 
-    st.plotly_chart(_sweep_figure(pair, model, fixed, b_sel, r_show, runs), use_container_width=True,
-                    key=f"pubfig_{pair.pair_id}")
+    show_band = st.checkbox(
+        "Show uncertainty band (90% interval)", value=True, key=f"band_toggle_{pair.pair_id}",
+        help="Width comes from the paper's own reported residual standard deviation "
+             "(4_fit_statistics.csv / 3_anova.csv) — not a refit by this app.",
+    )
+
+    st.plotly_chart(_sweep_figure(pair, model, fixed, b_sel, r_show, runs, spec, show_band),
+                    use_container_width=True, key=f"pubfig_{pair.pair_id}")
 
     with st.expander("📐 Published model and fit quality", expanded=False):
         st.markdown(
@@ -155,3 +180,9 @@ def render_published_model_tab(pair: DatasetPair, model: PublishedBBDModel, runs
             "‡ Cₑ/qₑ are calculated from the predicted removal by mass balance, assuming the paper's "
             "100 mL batch volume (as the file's own derived-qₑ column states)."
         )
+        if spec.get("std_dev_reported") is not None and spec.get("residual_df"):
+            st.caption(
+                f"The shaded 90% band on the chart above uses the paper's own reported residual "
+                f"standard deviation (Std. Dev. = {spec['std_dev_reported']:g}, residual d.f. = "
+                f"{spec['residual_df']}) — not a refit by this app. {spec['std_dev_source_note']}"
+            )
