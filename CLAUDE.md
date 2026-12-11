@@ -37,9 +37,13 @@ Notes for Claude (and any coding assistant) working in this folder.
 - Stages 1–5 (engine extraction, data, unit tests, notebook parity) done.
 - Stage 6 (Streamlit app: `app.py`, `ui/`) built.
 - Full history and every benchmark number: `handoff/PROJECT_KNOWLEDGE_ARCHIVE.md`.
-- Working branch: **`all-pairs`** (owner, 27 Nov 2026) holds Pairs 1–6; add every future pair here.
-  `feature/pair3-oak-cupule`, `feature/pair4-rumex-mo` and `feature/pair6-breadfruit-biochar-cr`
-  are contained in it and kept as history (Pair 6 merged 2 Dec 2026, owner reviewed live first).
+- Working branch: **`all-pairs`** (owner, 27 Nov 2026) holds Pairs 1–7 and is what Streamlit
+  Cloud deploys; add every future pair here. `feature/pair3-oak-cupule`, `feature/pair4-rumex-mo`,
+  `feature/pair6-breadfruit-biochar-cr` and `feature/uncertainty-and-model-stats` are contained in
+  it and kept as history (uncertainty/model-stats work merged 10 Dec 2026; Pair 6 merged 2 Dec
+  2026, owner reviewed live first). Pair 7 (11 Dec 2026) was merged straight into `all-pairs` per
+  the owner's explicit instruction, since that branch **is** the main pollusorb app in practice —
+  a change from Pairs 3–6, which stayed on unmerged feature branches pending live review.
 - The C28 reference notebook in the root has an old local edit; owner decided (27 Nov 2026) to
   keep it as is. Leave it uncommitted and untouched; the pristine copy is in `.notebooks_backup/`.
 - Deployment target: Streamlit Community Cloud, branch `all-pairs`, main file `app.py`.
@@ -53,6 +57,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 | 4 | Rumex abyssinicus – Methyl Orange (Abewaa et al., Heliyon 2023) | `data/rumex_abyssinicus_mo/`, `models/quadratic_surrogate.py` | Quadratic surrogate (owner's choice, 23 Nov 2026) |
 | 5 | Forsterite (Mg₂SiO₄) nanoparticles – Evans Blue (Magdy et al., Sci Rep 2024) | `data/forsterite_ebd/`, `models/published_isotherms.py` | Data-only, interactive (merged 30 Nov 2026) |
 | 6 | Breadfruit leaf biochar – Congo Red (Bhatlu et al., Adsorption Sci. & Technol. 2023) | `data/breadfruit_biochar_cr/`, `models/published_bbd_model.py` | Published RSM-BBD model, evaluated as reported (owner's choice, 2 Dec 2026) |
+| 7 | Iron-modified activated carbon – Acid Red 14 (Barjasteh-Askari et al., Heliyon 2021) | `data/fe_ac_acid_red14/`, `models/published_bbd_model.py` | Published RSM-CCD model, evaluated as reported (merged 11 Dec 2026) |
 
 ### Pair 6 notes (published response-surface model)
 - Unlike Pair 4, this paper gives a real, validated quadratic model (its "Eq. 4") in actual
@@ -111,8 +116,60 @@ Notes for Claude (and any coding assistant) working in this folder.
   session's changes but was only quietly exercised before (`get_cached_refit` was previously
   called only in "Re-fit Models Dynamically" mode) — worth knowing if the re-fit comparison
   table ever looked wrong for a pair touched after another one earlier in a session.
-- Branch: `feature/uncertainty-and-model-stats` off `all-pairs`, not yet merged — owner to
-  review live first, same as Pair 6.
+- Merged into `all-pairs` 10 Dec 2026 (was `feature/uncertainty-and-model-stats`, owner reviewed
+  live first, same as Pair 6).
+
+### Pair 7 notes (published response-surface model, Central Composite Design)
+- Unlike Pair 6's Box-Behnken design, this paper (Barjasteh-Askari et al. 2021, Heliyon 7:e07191,
+  PMCID PMC8188370) uses a **Central Composite Design** (CCD, rotatable, α=2: 16 factorial + 8
+  axial + 6 centre = 30 runs) and gives its quadratic model ("Eq. 4") in **coded units**, as a
+  **reduced** term set (linear A,B,C,D; interactions only AC, AD, BC; quadratic only B², C², D² —
+  no A², AB, BD or CD). Factors: A = initial AR14 concentration (mg/L), B = pH, C = adsorbent
+  dose (g/L, already — no unit conversion needed, unlike Pair 6's g/100 mL), D = contact time
+  (min). `principal_factor` is "C" (dosage, central objective), not "B" as in Pair 6.
+- **`models/published_bbd_model.py` and `ui/published_model_view.py` were generalised, not
+  duplicated**, to support this: an optional `"terms"` list in `pair.json` lets a pair declare a
+  reduced term set (Pair 6 still implicitly requires all 14, since it declares no `"terms"` key);
+  an optional `"coding"` dict (`{factor: {"center", "half"}}`) switches `predict()` to evaluate in
+  coded units (Pair 6 has none, so stays in actual units, unchanged); per-factor `"step"`/`"fmt"`
+  and a `"dose_to_g_L"` multiplier in `pair.json` replace what used to be hardcoded, Pair-6-only
+  dicts in the view; the view now computes model predictions on the fly via `predict_df()` rather
+  than requiring a pre-stored `removal_pct_model` column (Pair 7's CCD file doesn't have one; Pair
+  6's does, and the two now agree closely rather than the view trusting the file's own column).
+  Re-ran Pair 6's tests after this refactor: all pass unchanged, same numbers.
+- **Data verification (no transcription bug found, unlike Pair 6):** independently refit the
+  same reduced quadratic by OLS on the owner's own 30-run table (`01_ccd_experimental_design_runs.csv`):
+  every coefficient matched the paper's `02_rsm_quadratic_model.csv` to within ±0.005 (its own
+  rounding), R² = 0.96894 matched both the paper's reported 0.969 and the extractor's own
+  independent check (0.9689). Mass balance (Cₑ, qₑ in file 01) also independently confirmed
+  consistent with `removal_pct`/`c0_mg_L`/`dose_g_L` to within rounding.
+- **No reported residual standard deviation available** (unlike Pair 6, whose paper prints
+  "Std. Dev." directly): `02_rsm_quadratic_model.csv`'s fit-statistics rows give F, p, R²,
+  Adjusted R², Predicted R² and Adequate Precision, but no Std. Dev. or ANOVA mean-square. The
+  90% band therefore uses a value this app computes — the standard deviation of (actual − model)
+  evaluating the paper's own, independently-verified Eq. 4 against the paper's own 30 runs
+  (3.3057, df = 30 − 11 = 19) — clearly labelled in `pair.json` → `published_model.std_dev_source_note`
+  as computed by the app from the paper's own equation and data, not a paper-reported figure and
+  not a new fit. Matches the extractor's own independent check (RMSE 3.31) closely.
+- **Model behaviour differs from Pair 6/4's overshoot:** this reduced coded-units model can go
+  *below 0 %* as well as above 100 % at the extreme corners of the design space (as low as about
+  −49 % at A=150 mg/L, B=pH 10, C=0.1 g/L, D=5 min) — confirmed numerically, not a bug in the
+  refit. The default dosage-only sweep at the design centre stays within [0, 100] throughout. The
+  app now caps display at both ends (0% and 100%) with a matching warning either way; this
+  below-0% case didn't exist for Pair 6 so the view previously only had the >100% half of it.
+- **Minor internal discrepancy in the owner's own source files, not yet resolved:** the isotherm
+  study's stated C₀ range is "30–150 mg/L" in `03_kinetic_isotherm_parameters.csv`'s own
+  `Isotherm_conditions` row, but "50–150 mg/L" in `04_thermodynamic_parameters.csv`'s `conditions`
+  row, for what appears to be the same (or a related) isotherm/temperature study. Neither file was
+  changed; flagged here for the owner to check against the paper if it matters later (files 03–05
+  are reference-only in this app — not used by the dosage-removal model — so this doesn't affect
+  any prediction).
+- `02_rsm_quadratic_model.csv`, `03_kinetic_isotherm_parameters.csv`, `04_thermodynamic_parameters.csv`
+  and `05_adsorbent_characterization.csv` are all `role: "reference_raw"` (each is a single
+  rectangular table, but with a "value" column that mixes numbers and free text by row type —
+  simpler and safer to show as reference text than to force through the strict column-mapped
+  loader). Only `01_ccd_experimental_design_runs.csv` (the dosage-removal data) is a normal
+  column-mapped dataset.
 
 ### Adding a new pair (data-only)
 1. Create `data/<adsorbent>_<pollutants>/` and copy the owner's CSV files in **unchanged**.
@@ -158,7 +215,7 @@ Notes for Claude (and any coding assistant) working in this folder.
   The Pair 4 CSV values come from the owner's extraction of the paper and are taken as correct.
 
 ## Running things
-- Tests: `python -m pytest -q` (106 tests; `pytest.ini` limits collection to `tests/`).
+- Tests: `python -m pytest -q` (118 tests; `pytest.ini` limits collection to `tests/`).
   Run them after every code change. Test-only packages: `requirements-dev.txt`.
 - App: `streamlit run app.py`; on the owner's laptop double-click `run_app.bat`, which also
   turns on polling + reload-on-save (needed for OneDrive) for that run only.

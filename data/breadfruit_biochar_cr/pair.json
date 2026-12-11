@@ -16,11 +16,12 @@
     "type": "quadratic_4factor_bbd",
     "principal_factor": "B",
     "factors": {
-      "A": { "column": "c0_mg_L", "label": "Dye initial concentration (mg/L)", "low": 5, "center": 27.5, "high": 50 },
-      "B": { "column": "dose_g_per_100mL", "label": "Adsorbent dosage (g/100 mL)", "low": 0.5, "center": 1.25, "high": 2 },
-      "C": { "column": "pH", "label": "pH", "low": 6, "center": 7.5, "high": 9 },
-      "D": { "column": "contact_time_min", "label": "Contact time (min)", "low": 30, "center": 135, "high": 240 }
+      "A": { "column": "c0_mg_L", "label": "Dye initial concentration (mg/L)", "low": 5, "center": 27.5, "high": 50, "step": 0.5, "fmt": "{:.1f}" },
+      "B": { "column": "dose_g_per_100mL", "label": "Adsorbent dosage (g/100 mL)", "low": 0.5, "center": 1.25, "high": 2, "step": 0.01, "fmt": "{:.2f}", "dose_to_g_L": 10.0 },
+      "C": { "column": "pH", "label": "pH", "low": 6, "center": 7.5, "high": 9, "step": 0.1, "fmt": "{:.1f}" },
+      "D": { "column": "contact_time_min", "label": "Contact time (min)", "low": 30, "center": 135, "high": 240, "step": 1.0, "fmt": "{:.0f}" }
     },
+    "mass_balance_note": "‡ Cₑ/qₑ are calculated from the predicted removal by mass balance, assuming the paper's 100 mL batch volume (as the file's own derived-qₑ column states).",
     "coefficients": {
       "intercept": -17.78963,
       "A": 2.28584,

@@ -70,6 +70,7 @@ STANDARD_LABELS: Dict[str, str] = {
     "paper_eq4_coded_interpretation": "Paper Eq. 4, read as coded (superseded check)",
     "removal_pct_model": "Removal % – published model", "residual_pct": "Residual, actual − model (%)",
     "A_coded": "A (coded)", "B_coded": "B (coded)", "C_coded": "C (coded)", "D_coded": "D (coded)",
+    "design_point_type": "Design point type",
 }
 
 QE_SOURCE_LABELS = {
