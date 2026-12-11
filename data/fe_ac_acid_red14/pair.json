@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "pair_id": "fe_ac_acid_red14",
+  "pair_number": 7,
+  "display_name": "Iron-Modified Activated Carbon – Acid Red 14",
+  "adsorbent": "Iron-modified activated carbon (from agro-waste)",
+  "status": "published_model",
+  "status_note": "Published Central Composite Design response-surface model, evaluated as reported (not fitted by the app).",
+  "citation": "Barjasteh-Askari F, Davoudi M, Dolatabadi M, Ahmadzadeh S. Iron-modified activated carbon derived from agro-waste for enhanced dye removal from aqueous solutions. Heliyon. 2021;7(6):e07191. doi:10.1016/j.heliyon.2021.e07191",
+  "pollutant_column": null,
+  "pollutants": {
+    "AR14": { "name": "Acid Red 14" }
+  },
+  "primary_dataset": "ccd_runs",
+  "published_model": {
+    "type": "quadratic_4factor_ccd",
+    "principal_factor": "C",
+    "units": "coded",
+    "terms": ["intercept", "A", "B", "C", "D", "AC", "AD", "BC", "B2", "C2", "D2"],
+    "coding": {
+      "A": { "center": 85.0, "half": 32.5 },
+      "B": { "center": 6.5, "half": 1.75 },
+      "C": { "center": 0.2, "half": 0.05 },
+      "D": { "center": 32.5, "half": 13.75 }
+    },
+    "factors": {
+      "A": { "column": "c0_mg_L", "label": "Initial AR14 concentration (mg/L)", "low": 20, "center": 85, "high": 150, "step": 1.0, "fmt": "{:.0f}" },
+      "B": { "column": "pH", "label": "pH", "low": 3, "center": 6.5, "high": 10, "step": 0.1, "fmt": "{:.1f}" },
+      "C": { "column": "dose_g_L", "label": "Adsorbent dose (g/L)", "low": 0.1, "center": 0.2, "high": 0.3, "step": 0.005, "fmt": "{:.3f}", "dose_to_g_L": 1.0 },
+      "D": { "column": "contact_time_min", "label": "Contact time (min)", "low": 5, "center": 32.5, "high": 60, "step": 1.0, "fmt": "{:.0f}" }
+    },
+    "coefficients": {
+      "intercept": 83.57,
+      "A": -11.34,
+      "B": -8.37,
+      "C": 9.22,
+      "D": 5.84,
+      "AC": -2.22,
+      "AD": -2.1,
+      "BC": 2.58,
+      "B2": -6.3,
+      "C2": -6.52,
+      "D2": -4.67
+    },
+    "r2_reported": 0.969,
+    "adj_r2_reported": 0.9526,
+    "pred_r2_reported": 0.909,
+    "std_dev_reported": 3.3057,
+    "residual_df": 19,
+    "coefficient_source_note": "Coefficients are the paper's own Eq. 4 (02_rsm_quadratic_model.csv), a reduced coded-units quadratic (no A², and only the AC, AD, BC interactions -- the paper's own 'dropped_from_reduced_model' row lists A², AB, BD, CD as not present). Independently re-derived by OLS on this pair's own 30 Central Composite Design runs (01_ccd_experimental_design_runs.csv) using the same reduced term set: every coefficient matched to within ±0.005 (the paper's own 2-decimal-place rounding), and R² = 0.96894 matched both the paper's reported 0.969 and the extractor's own independent check (0.9689). No data-quality issue found here (unlike Pair 6's mislabelled intercept) -- nothing in this coefficient set was changed from what the paper and the extractor both supplied.",
+    "std_dev_source_note": "Unlike Pair 6, this paper's own fit-statistics table (02_rsm_quadratic_model.csv) does not print a standalone residual standard deviation or an ANOVA residual mean square -- only F, p, R², Adjusted R², Predicted R² and Adequate Precision. The band width above (3.306 percentage points, over 30 − 11 = 19 residual degrees of freedom) is therefore computed by this app: it evaluates the paper's own, independently-verified Eq. 4 coefficients against the paper's own 30 published runs and takes the standard deviation of (actual − model). This matches the extractor's own independent check (RMSE 3.31) almost exactly. It is a descriptive statistic from the paper's own equation and data, not a new model fit."
+  },
+  "datasets": {
+    "ccd_runs": {
+      "file": "01_ccd_experimental_design_runs.csv",
+      "role": "reference",
+      "title": "Central Composite Design: 30 runs (actual removal, design point type, derived Cₑ/qₑ)",
+      "x": null,
+      "y": null,
+      "columns": {
+        "run_order": "run",
+        "X1_coded": "A_coded",
+        "X2_coded": "B_coded",
+        "X3_coded": "C_coded",
+        "X4_coded": "D_coded",
+        "A_initial_AR14_mg_L": "c0_mg_L",
+        "B_pH": "pH",
+        "C_adsorbent_dose_g_L": "dose_g_L",
+        "D_contact_time_min": "contact_time_min",
+        "AR14_removal_pct": "removal_pct",
+        "design_point_type": "design_point_type",
+        "Ce_mg_L": "ce_file_mg_L",
+        "qe_mg_g": "qe_mg_g",
+        "source": "source"
+      },
+      "text_columns": ["design_point_type", "source"],
+      "display_columns": ["run", "design_point_type", "c0_mg_L", "pH", "dose_g_L", "contact_time_min",
+                          "removal_pct", "ce_file_mg_L", "qe_mg_g"],
+      "qe_source": "calculated",
+      "qe_provenance": "calculated"
+    },
+    "rsm_model": {
+      "file": "02_rsm_quadratic_model.csv",
+      "role": "reference_raw",
+      "title": "Published RSM quadratic model (Eq. 4, coded units) and fit statistics"
+    },
+    "kinetic_isotherm": {
+      "file": "03_kinetic_isotherm_parameters.csv",
+      "role": "reference_raw",
+      "title": "Reported kinetic and isotherm model parameters"
+    },
+    "thermodynamic": {
+      "file": "04_thermodynamic_parameters.csv",
+      "role": "reference_raw",
+      "title": "Reported thermodynamic parameters"
+    },
+    "characterization": {
+      "file": "05_adsorbent_characterization.csv",
+      "role": "reference_raw",
+      "title": "Adsorbent characterization (BET/t-plot, EDX, synthesis conditions)"
+    }
+  }
+}

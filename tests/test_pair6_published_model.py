@@ -44,7 +44,7 @@ class TestPair6Data(unittest.TestCase):
 
     def test_discovered_as_pair_6(self):
         pairs = discover_pairs()
-        self.assertEqual([p.pair_number for p in pairs], [3, 4, 5, 6])
+        self.assertEqual([p.pair_number for p in pairs], [3, 4, 5, 6, 7])
         pair = _pair6()
         self.assertEqual(pair.pollutants, {"CR": "Congo Red"})
         self.assertEqual(pair.status, "published_model")

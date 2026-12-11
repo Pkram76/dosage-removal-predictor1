@@ -1,0 +1,11 @@
+record,T_K,KL_dimensionless,dG0_kJ_mol,adj_R2_of_qe_vs_Ce,source
+per_temperature_measurement,278,7688995,-36.65,0.3811,"Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Table 5"
+per_temperature_measurement,288,25060831,-40.79,0.9081,"Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Table 5"
+per_temperature_measurement,298,20070755,-41.66,0.8896,"Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Table 5"
+per_temperature_measurement,308,6270552,-40.08,0.9105,"Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Table 5"
+per_temperature_measurement,318,4531989,-40.52,0.9206,"Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Table 5"
+per_temperature_measurement,328,3039873,-40.71,0.9162,"Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Table 5"
+per_temperature_measurement,338,2263753,-41.12,0.9404,"Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Table 5"
+derived_dH0,-41.86,kJ/mol,"lnKL vs 1/T: slope 5034.8, intercept -0.4023, R2 0.9548 (278 K excluded)","Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Table S5"
+derived_dS0,-3.34,J/(mol.K),dS0 = intercept x 8.314,"Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Table S5"
+conditions,278-338 K,pH 4.50; dose 0.25 g/L; C0 50-150 mg/L; t 40.0 min,,,"Barjasteh-Askari et al. (2021), Heliyon 7:e07191, Section 2.5"
