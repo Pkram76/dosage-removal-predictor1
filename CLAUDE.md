@@ -10,6 +10,12 @@ Notes for Claude (and any coding assistant) working in this folder.
   initial guess, solver tolerance, benchmark constant), explain why and get the owner's OK.
   Pure code housekeeping (tests, UI, refactors with identical results) does not need approval.
 
+## Working cadence (owner, 13 Dec 2026)
+- From now on: **one solid feature plus one new pair per week**, instead of several small
+  changes scattered through the week — easier to see a week's worth of work land at once.
+  (Week of 14 Dec 2026 did two features instead of one, by the owner's own choice that week;
+  the pair for that week is still to come.)
+
 ## Central objective (owner's statement, 21 Nov 2026)
 - The project predicts **removal % from adsorbent dosage**, across many
   pollutant–adsorbent pairs. Dosage → removal % is always the principal graph/output.
@@ -171,6 +177,23 @@ Notes for Claude (and any coding assistant) working in this folder.
   loader). Only `01_ccd_experimental_design_runs.csv` (the dosage-removal data) is a normal
   column-mapped dataset.
 
+### Week of 14 Dec 2026: cross-pair overview page + two-factor sensitivity contour
+- **Cross-pair overview page** (`ui/overview_view.py`): a new "📋 Overview — All Pairs" entry,
+  first/default in the sidebar's system/pair dropdown. One table + one bar chart comparing all
+  7 pairs: pollutant(s), adsorbent, modeling approach, best measured removal % (max of each
+  pair's own `removal_pct` data), and model fit quality (R², read from each pair's own
+  already-computed numbers — benchmark R² for Pairs 1/2, surrogate R² for Pair 4, `r2_reported`
+  for Pairs 6/7). Pairs 3 and 5 honestly show "No prediction model" rather than a invented
+  number, since the owner decided those two get no model. Purely a summary/navigation aid —
+  computes nothing new, just reads what each pair/system already reports about itself.
+- **Two-factor sensitivity contour** (`ui/published_model_view.py`, Pairs 6 & 7 only): a new
+  expander under the Published Model tab letting the owner pick any two of the four factors
+  and see a removal % contour/heatmap across both at once (the other two factors held at
+  whatever the main sliders above are currently set to), instead of only ever sweeping dosage
+  alone. Generic across both published-model pairs (reuses `model.factors`/`model.predict`,
+  no pair-specific code), with a marker showing the current selection on the contour.
+- 125 tests total now (124 pass; same one pre-existing SciPy-version mismatch).
+
 ### Adding a new pair (data-only)
 1. Create `data/<adsorbent>_<pollutants>/` and copy the owner's CSV files in **unchanged**.
 2. Add `pair.json` (copy `data/oak_cupule_cv_nbb/pair.json`): map every original column
@@ -215,7 +238,7 @@ Notes for Claude (and any coding assistant) working in this folder.
   The Pair 4 CSV values come from the owner's extraction of the paper and are taken as correct.
 
 ## Running things
-- Tests: `python -m pytest -q` (118 tests; `pytest.ini` limits collection to `tests/`).
+- Tests: `python -m pytest -q` (125 tests; `pytest.ini` limits collection to `tests/`).
   Run them after every code change. Test-only packages: `requirements-dev.txt`.
 - App: `streamlit run app.py`; on the owner's laptop double-click `run_app.bat`, which also
   turns on polling + reload-on-save (needed for OneDrive) for that run only.

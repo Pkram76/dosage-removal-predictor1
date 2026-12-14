@@ -32,6 +32,7 @@ from ui.components import (
     render_domain_status,
     render_kumar_discrepancy_expander
 )
+from ui.overview_view import render_overview
 from models.uncertainty import adjusted_r2, aic_aicc
 
 # -----------------------------------------------------------------------------
@@ -201,7 +202,8 @@ def render_sidebar():
     st.sidebar.header("🔬 System Selection")
 
     system_choices = get_system_choices()
-    choice_map = {sid: name for sid, name in system_choices}
+    choice_map = {"__overview__": "📋 Overview — All Pairs"}
+    choice_map.update({sid: name for sid, name in system_choices})
     dataset_pairs = get_cached_dataset_pairs()
     choice_map.update({key: pair.display_name for key, pair in dataset_pairs.items()})
 
@@ -210,8 +212,12 @@ def render_sidebar():
         options=list(choice_map.keys()),
         format_func=lambda sid: choice_map[sid],
         index=0,
-        help="Choose a pollutant–adsorbent pair. Data-only pairs show experimental data without predictions."
+        help="Choose a pollutant–adsorbent pair, or the Overview to compare all of them at once. "
+             "Data-only pairs show experimental data without predictions."
     )
+
+    if selected_sid == "__overview__":
+        return ("overview", None, None, None)
 
     if selected_sid in dataset_pairs:
         pair = dataset_pairs[selected_sid]
@@ -332,6 +338,9 @@ def render_sidebar():
 # -----------------------------------------------------------------------------
 def main():
     sidebar_result = render_sidebar()
+    if sidebar_result[0] == "overview":
+        render_overview()
+        return
     if sidebar_result[0] == "dataset":
         _, pair, code, compare = sidebar_result
         render_dataset_pair(pair, code, compare)
