@@ -144,6 +144,40 @@ def _parity_figure(runs: pd.DataFrame, n_runs: int) -> go.Figure:
     )
 
 
+def _contour_figure(model: PublishedBBDModel, x_code: str, y_code: str, fixed_other: dict,
+                     current: dict, n: int = 45) -> go.Figure:
+    """Removal % over a grid of two chosen factors, holding the rest at `fixed_other`."""
+    x_lo, x_hi = model.range_of(x_code)
+    y_lo, y_hi = model.range_of(y_code)
+    x_label = model.factors[x_code]["label"]
+    y_label = model.factors[y_code]["label"]
+    xs = np.linspace(x_lo, x_hi, n)
+    ys = np.linspace(y_lo, y_hi, n)
+    z = np.empty((len(ys), len(xs)))
+    for j, yv in enumerate(ys):
+        for i, xv in enumerate(xs):
+            z[j, i] = model.predict(**{**fixed_other, x_code: xv, y_code: yv})
+
+    fig = go.Figure(go.Contour(
+        x=xs, y=ys, z=z, colorscale="Viridis",
+        contours=dict(showlabels=True, labelfont=dict(size=10, color="white")),
+        colorbar=dict(title="Removal (%)"),
+        hovertemplate=f"{x_label}: " + "%{x:.3g}<br>" + f"{y_label}: " + "%{y:.3g}<br>Removal: %{z:.2f}%<extra></extra>",
+    ))
+    fig.add_trace(go.Scatter(
+        x=[current[x_code]], y=[current[y_code]], mode="markers", name="Current selection",
+        marker=dict(symbol="diamond", size=15, color="white", line=dict(color="#1E293B", width=2)),
+        hovertemplate=f"<b>Current selection</b><br>{x_label}: " + "%{x:.3g}<br>"
+                      + f"{y_label}: " + "%{y:.3g}<extra></extra>",
+    ))
+    other_bits = ", ".join(
+        f"{model.factors[c]['label'].split(' (')[0]}={fixed_other[c]:g}"
+        for c in model.factors if c not in (x_code, y_code)
+    )
+    subtitle = f"{other_bits} held at your current selection" if other_bits else "all other factors fixed"
+    return _apply_clean_layout(fig, "Two-factor sensitivity: removal % contour", subtitle, x_label, y_label)
+
+
 def _nearest_run(runs: pd.DataFrame, model: PublishedBBDModel, selected: dict) -> pd.Series:
     d2 = np.zeros(len(runs))
     for code, f in model.factors.items():
@@ -240,4 +274,32 @@ def render_published_model_tab(pair: DatasetPair, model: PublishedBBDModel, runs
                 f"The shaded 90% band on the chart above uses a residual standard deviation of "
                 f"{spec['std_dev_reported']:g} (residual d.f. = {spec['residual_df']}). "
                 f"{spec.get('std_dev_source_note', '')}"
+            )
+
+    with st.expander("🗺️ Two-factor sensitivity (contour)", expanded=False):
+        st.markdown(
+            "See how removal % responds when **two** factors vary together, instead of just "
+            f"{p_factor['label'].split(' (')[0]} on its own above. The other two factors stay at "
+            "whatever you've currently set them to (the main slider and the panel above)."
+        )
+        factor_codes = list(model.factors.keys())
+        factor_label_of = lambda c: model.factors[c]["label"]
+        xy_cols = st.columns(2)
+        x_code = xy_cols[0].selectbox(
+            "Horizontal axis", factor_codes, index=factor_codes.index(principal),
+            format_func=factor_label_of, key=f"contour_x_{pair.pair_id}",
+        )
+        y_default_idx = next((i for i, c in enumerate(factor_codes) if c != x_code), 0)
+        y_code = xy_cols[1].selectbox(
+            "Vertical axis", factor_codes, index=y_default_idx,
+            format_func=factor_label_of, key=f"contour_y_{pair.pair_id}",
+        )
+        if x_code == y_code:
+            st.warning("Pick two different factors to see a contour.")
+        else:
+            current_point = {**fixed, principal: sel}
+            fixed_other = {c: current_point[c] for c in model.factors if c not in (x_code, y_code)}
+            st.plotly_chart(
+                _contour_figure(model, x_code, y_code, fixed_other, current_point),
+                use_container_width=True, key=f"contour_{pair.pair_id}",
             )
