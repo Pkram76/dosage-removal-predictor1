@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "pair_id": "pomegranate_ac_rb19",
+  "pair_number": 8,
+  "display_name": "Pomegranate-Residual Activated Carbon \u2013 Reactive Blue 19",
+  "adsorbent": "Pomegranate-residual activated carbon",
+  "status": "published_model",
+  "status_note": "Published Central Composite Design response-surface model, evaluated as reported (not fitted by the app).",
+  "citation": "Radaei E, Alavi Moghaddam MR, Arami M. Removal of reactive blue 19 from aqueous solution by pomegranate residual-based activated carbon: optimization by response surface methodology. J Environ Health Sci Eng. 2014;12(1):65. doi:10.1186/2052-336X-12-65",
+  "pollutant_column": null,
+  "pollutants": {
+    "RB19": { "name": "Reactive Blue 19" }
+  },
+  "primary_dataset": "ccd_runs",
+  "published_model": {
+    "type": "quadratic_4factor_ccd",
+    "principal_factor": "B",
+    "units": "coded",
+    "coding": {
+      "A": { "center": 7.0, "half": 2.0 },
+      "B": { "center": 1.25, "half": 0.25 },
+      "C": { "center": 300.0, "half": 100.0 },
+      "D": { "center": 5.0, "half": 2.0 }
+    },
+    "factors": {
+      "A": { "column": "pH", "label": "Initial pH", "low": 3, "center": 7, "high": 11, "step": 0.1, "fmt": "{:.1f}" },
+      "B": { "column": "dose_g_L", "label": "Adsorbent dose (g/L)", "low": 0.75, "center": 1.25, "high": 1.75, "step": 0.025, "fmt": "{:.3f}" },
+      "C": { "column": "c0_mg_L", "label": "Initial RB19 concentration (mg/L)", "low": 100, "center": 300, "high": 500, "step": 1.0, "fmt": "{:.0f}" },
+      "D": { "column": "contact_time_min", "label": "Contact time (min)", "low": 1, "center": 5, "high": 9, "step": 0.1, "fmt": "{:.1f}" }
+    },
+    "coefficients": {
+      "intercept": 69.3371,
+      "A": 2.3943,
+      "B": 9.0655,
+      "C": -10.7734,
+      "D": 1.2223,
+      "A2": 3.5562,
+      "B2": -1.6346,
+      "C2": 0.4977,
+      "D2": -0.6212,
+      "AB": 0.8284,
+      "AC": 0.807,
+      "AD": 0.0549,
+      "BC": -0.0465,
+      "BD": -0.0007,
+      "CD": 0.121
+    },
+    "r2_reported": 0.9917,
+    "adj_r2_reported": 0.9844,
+    "coefficient_source_note": "Coefficients are the paper's own coded-units quadratic model (02_regression_coefficients_coded.csv), full 15-term form -- A=pH (x1), B=adsorbent dose (x2, the central objective/principal factor), C=initial RB19 concentration (x3), D=contact time (x4), matching the paper's own x1-x4 labelling. Independently re-derived by OLS on the owner's own 31-run Central Composite Design table (01_rsm_design_matrix_31runs.csv): every one of the 15 coefficients matched the paper's value to within \u00b10.002 (the paper's own 4-decimal rounding), R\u00b2 = 0.99168 matched both the paper's reported 0.9917 (05_optimum_and_validation.csv) and the ANOVA table's own Regression-SS/Total-SS = 0.99168 (03_anova.csv), and the refit's predicted values matched the file's own removal_pred_pct column exactly (max difference 0.008, rounding only). No data-quality issue found (unlike Pair 6's mislabelled intercept) -- the coefficient set is used exactly as the owner's file gives it.",
+    "std_dev_reported": 1.6912,
+    "residual_df": 16,
+    "std_dev_source_note": "Taken from the paper's own ANOVA table (03_anova.csv): Residual error row, Adj MS = 2.86, over DF = 16. Std. dev. = sqrt(2.86) = 1.6912 (same approach as Pair 6, whose paper also gives an ANOVA mean square rather than printing Std. Dev. directly; unlike Pair 7, where no residual mean square was available at all and the app had to compute one itself from the equation and data)."
+  },
+  "datasets": {
+    "ccd_runs": {
+      "file": "01_rsm_design_matrix_31runs.csv",
+      "role": "reference",
+      "title": "Central Composite Design: 31 runs (measured removal %, published-model prediction, residual, derived qe)",
+      "x": null,
+      "y": null,
+      "columns": {
+        "run": "run",
+        "x1_coded_pH": "A_coded",
+        "x2_coded_dose": "B_coded",
+        "x3_coded_C0": "C_coded",
+        "x4_coded_time": "D_coded",
+        "initial_pH": "pH",
+        "adsorbent_dose_gL": "dose_g_L",
+        "initial_dye_mgL": "c0_mg_L",
+        "contact_time_min": "contact_time_min",
+        "removal_exp_pct": "removal_pct",
+        "removal_pred_pct": "removal_pct_model",
+        "residual_exp_minus_pred_pct": "residual_pct",
+        "qe_exp_mgg_derived": "qe_mg_g",
+        "qe_pred_mgg_derived": "qe_model_mg_g",
+        "pred_from_published_eq4": "pred_from_published_eq4",
+        "diff_eq4_vs_table4_pred": "diff_eq4_vs_table4_pred"
+      },
+      "text_columns": [],
+      "display_columns": ["run", "pH", "dose_g_L", "c0_mg_L", "contact_time_min",
+                          "removal_pct", "removal_pct_model", "residual_pct", "qe_mg_g"],
+      "qe_source": "calculated",
+      "qe_provenance": "calculated"
+    },
+    "regression_coefficients": {
+      "file": "02_regression_coefficients_coded.csv",
+      "role": "reference_raw",
+      "title": "Published RSM quadratic model: coded-unit coefficients, standard errors and significance"
+    },
+    "anova": {
+      "file": "03_anova.csv",
+      "role": "reference_raw",
+      "title": "ANOVA for the quadratic model (regression, lack-of-fit, pure error)"
+    },
+    "variables_and_properties": {
+      "file": "04_variables_levels_and_properties.csv",
+      "role": "reference_raw",
+      "title": "Factor levels, dye characteristics, adsorbent properties and experimental conditions"
+    },
+    "optimum_and_validation": {
+      "file": "05_optimum_and_validation.csv",
+      "role": "reference_raw",
+      "title": "Numerically optimised conditions, model vs. experimental removal, and confirmatory runs"
+    }
+  }
+}

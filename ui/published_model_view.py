@@ -256,11 +256,13 @@ def render_published_model_tab(pair: DatasetPair, model: PublishedBBDModel, runs
                     use_container_width=True, key=f"pubfig_{pair.pair_id}")
 
     with st.expander("📐 Published model and fit quality", expanded=False):
-        st.markdown(
+        fit_line = (
             f"**R² (paper, all {n_runs} runs):** {spec['r2_reported']:.4f} · "
-            f"**Adjusted R²:** {spec['adj_r2_reported']:.4f} · "
-            f"**Predicted R²:** {spec['pred_r2_reported']:.4f}"
+            f"**Adjusted R²:** {spec['adj_r2_reported']:.4f}"
         )
+        if spec.get("pred_r2_reported") is not None:
+            fit_line += f" · **Predicted R²:** {spec['pred_r2_reported']:.4f}"
+        st.markdown(fit_line)
         st.plotly_chart(_parity_figure(runs, n_runs), use_container_width=True, key=f"parity_{pair.pair_id}")
         if spec.get("coefficient_source_note"):
             st.caption(spec["coefficient_source_note"])

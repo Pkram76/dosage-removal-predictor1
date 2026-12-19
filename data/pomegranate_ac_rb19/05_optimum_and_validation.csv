@@ -1,0 +1,13 @@
+item,value,unit
+optimum_initial_pH,11,pH units
+optimum_adsorbent_dose,1.025,g/L
+optimum_initial_dye_concentration,100,mg/L
+optimum_contact_time,6.8,min
+model_predicted_removal_at_optimum,98.1,%
+experimental_removal_at_optimum,98.7,%
+confirmatory_run_1,98.4,%
+confirmatory_run_2,98.6,%
+confirmatory_run_3,99.1,%
+R2_model,99.17,%
+R2_adj,98.44,%
+target_removal,98,%
