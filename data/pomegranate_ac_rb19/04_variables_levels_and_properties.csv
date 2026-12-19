@@ -1,0 +1,30 @@
+block,item,value,unit,notes
+variable_levels,initial_pH,3,,coded_level_-alpha
+variable_levels,initial_pH,5,,coded_level_-1
+variable_levels,initial_pH,7,,coded_level_0
+variable_levels,initial_pH,9,,coded_level_+1
+variable_levels,initial_pH,11,,coded_level_+alpha
+variable_levels,adsorbent_dose,0.75,,coded_level_-alpha
+variable_levels,adsorbent_dose,1.0,,coded_level_-1
+variable_levels,adsorbent_dose,1.25,,coded_level_0
+variable_levels,adsorbent_dose,1.5,,coded_level_+1
+variable_levels,adsorbent_dose,1.75,,coded_level_+alpha
+variable_levels,initial_dye_concentration,100,,coded_level_-alpha
+variable_levels,initial_dye_concentration,200,,coded_level_-1
+variable_levels,initial_dye_concentration,300,,coded_level_0
+variable_levels,initial_dye_concentration,400,,coded_level_+1
+variable_levels,initial_dye_concentration,500,,coded_level_+alpha
+variable_levels,contact_time,1,,coded_level_-alpha
+variable_levels,contact_time,3,,coded_level_-1
+variable_levels,contact_time,5,,coded_level_0
+variable_levels,contact_time,7,,coded_level_+1
+variable_levels,contact_time,9,,coded_level_+alpha
+dye_characteristics,molecular_formula,C22H16N2Na2O11S3,,RB19
+dye_characteristics,lambda_max,594,nm,
+dye_characteristics,molecular_weight,626.54,g/mol,
+adsorbent_properties,BET_surface_area,825.46,m2/g,
+adsorbent_properties,BJH_pore_volume,0.3455,cm3/g,adsorption
+adsorbent_properties,BJH_pore_diameter,14.35,Angstrom,adsorption
+experimental_conditions,activation_agent,50 wt% H3PO4,,air atmosphere
+experimental_conditions,carbonization,500,degC,1 h muffle furnace
+experimental_conditions,agitation_speed,150,rpm,"jar test, ambient 25 C"

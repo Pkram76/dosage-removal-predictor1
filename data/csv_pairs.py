@@ -71,6 +71,10 @@ STANDARD_LABELS: Dict[str, str] = {
     "removal_pct_model": "Removal % – published model", "residual_pct": "Residual, actual − model (%)",
     "A_coded": "A (coded)", "B_coded": "B (coded)", "C_coded": "C (coded)", "D_coded": "D (coded)",
     "design_point_type": "Design point type",
+    # Pair 8 (Pomegranate AC – RB19): owner's own secondary check columns in the design matrix.
+    "qe_model_mg_g": "qₑ – published model (mg/g)",
+    "pred_from_published_eq4": "Removal % – alternate check (superseded)",
+    "diff_eq4_vs_table4_pred": "Alternate check − published-model diff (%)",
 }
 
 QE_SOURCE_LABELS = {

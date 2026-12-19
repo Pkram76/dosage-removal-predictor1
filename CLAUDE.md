@@ -14,7 +14,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 - From now on: **one solid feature plus one new pair per week**, instead of several small
   changes scattered through the week — easier to see a week's worth of work land at once.
   (Week of 14 Dec 2026 did two features instead of one, by the owner's own choice that week;
-  the pair for that week is still to come.)
+  Pair 8, the pair for that week, followed on 19 Dec 2026 — see the pairs table below.)
 
 ## Central objective (owner's statement, 21 Nov 2026)
 - The project predicts **removal % from adsorbent dosage**, across many
@@ -64,6 +64,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 | 5 | Forsterite (Mg₂SiO₄) nanoparticles – Evans Blue (Magdy et al., Sci Rep 2024) | `data/forsterite_ebd/`, `models/published_isotherms.py` | Data-only, interactive (merged 30 Nov 2026) |
 | 6 | Breadfruit leaf biochar – Congo Red (Bhatlu et al., Adsorption Sci. & Technol. 2023) | `data/breadfruit_biochar_cr/`, `models/published_bbd_model.py` | Published RSM-BBD model, evaluated as reported (owner's choice, 2 Dec 2026) |
 | 7 | Iron-modified activated carbon – Acid Red 14 (Barjasteh-Askari et al., Heliyon 2021) | `data/fe_ac_acid_red14/`, `models/published_bbd_model.py` | Published RSM-CCD model, evaluated as reported (merged 11 Dec 2026) |
+| 8 | Pomegranate-residual activated carbon – Reactive Blue 19 (citation pending) | `data/pomegranate_ac_rb19/`, `models/published_bbd_model.py` | Published RSM-CCD model, evaluated as reported (added 19 Dec 2026, on feature branch pending owner review) |
 
 ### Pair 6 notes (published response-surface model)
 - Unlike Pair 4, this paper gives a real, validated quadratic model (its "Eq. 4") in actual
@@ -177,6 +178,49 @@ Notes for Claude (and any coding assistant) working in this folder.
   loader). Only `01_ccd_experimental_design_runs.csv` (the dosage-removal data) is a normal
   column-mapped dataset.
 
+### Pair 8 notes (published response-surface model, Central Composite Design)
+- **Data came pre-packaged like Pair 7's**, not raw dosage-removal points needing a modelling
+  decision: a 31-run rotatable CCD (16 factorial + 8 axial + 7 centre, alpha = 2) for pH,
+  adsorbent dose, initial RB19 concentration and contact time, the paper's own full 15-term
+  coded-units quadratic model (constant + 4 linear + 4 quadratic + all 6 interactions — the
+  full set, like Pair 6, not a reduced set like Pair 7), its ANOVA table, factor levels/dye/
+  adsorbent properties, and a reported optimum + three confirmatory runs. Following the same
+  principle as Pairs 6/7 ("evaluated as reported, nothing fitted by the app"), built this as a
+  `published_model` pair reusing the existing generalised `models/published_bbd_model.py` and
+  `ui/published_model_view.py` — **no changes needed to either** beyond one unrelated fix below.
+  Factors: A = pH, B = adsorbent dose (the central objective/principal factor), C = initial
+  RB19 concentration, D = contact time — matching the paper's own x1–x4 labelling.
+- **Independent verification (no transcription bug found, like Pair 7):** refit the same full
+  15-term quadratic by OLS on the owner's own 31-run table (`01_rsm_design_matrix_31runs.csv`):
+  every coefficient matched the paper's `02_regression_coefficients_coded.csv` to within ±0.002
+  (its own 4-decimal rounding), R² = 0.99168 matched both the paper's reported 0.9917
+  (`05_optimum_and_validation.csv`) and the ANOVA table's own Regression-SS/Total-SS = 0.99168
+  (`03_anova.csv`), and the refit's predictions matched the file's own `removal_pred_pct` column
+  to within 0.008 (rounding only). Evaluating the equation at the reported optimum (pH 11, dose
+  1.025 g/L, C₀ 100 mg/L, time 6.8 min) gives 98.08 %, matching the paper's stated 98.1 %. Mass
+  balance (qe = C₀ × removal% ÷ dose) matched the file's own `qe_exp_mgg_derived` column to
+  within 0.004 mg/g.
+- **Residual standard deviation** for the 90% band comes from the paper's own ANOVA table
+  (Residual error, Adj MS = 2.86, DF = 16 → std dev = √2.86 = 1.6912), the same approach as
+  Pair 6 (Pair 7 had no such figure and the app had to compute one itself).
+- **Model behaviour:** over the full coded design cube the equation ranges from about 19.5 % to
+  124.2 % at the extreme corners (same harmless over/undershoot pattern as Pairs 6/7); the
+  default dosage-only sweep at the design centre stays within [44.7, 80.9] % throughout.
+- **One small, unrelated bug fixed along the way:** `ui/published_model_view.py` read
+  `spec['pred_r2_reported']` by direct dict indexing, so any published-model pair without a
+  reported Predicted R² (this paper's own fit-statistics table gives R² and Adjusted R² but no
+  Predicted R² — Pairs 6 and 7's papers happened to report one, this one doesn't) crashed the
+  page outright. Made the line optional — it simply omits the Predicted R² clause when absent —
+  pure UI housekeeping, no existing pair's displayed numbers changed.
+- **Two open items for the owner, not blocking anything technical:** (1) the paper's full
+  citation (authors, journal, year, DOI) hasn't been supplied yet — `pair.json`'s `"citation"`
+  is `null` with a `"citation_pending_note"` explaining why; add it whenever convenient. (2) the
+  exact adsorbent description — used "Pomegranate-residual activated carbon" as given; let
+  Claude know if a more specific name (e.g. the activation method) should replace it.
+- Added on a new branch (`feature/pair8-pomegranate-ac-rb19` off `all-pairs`), left **unmerged**
+  pending live review — same convention as Pairs 3–6 (Pair 7 was the one exception, merged
+  immediately per explicit instruction).
+
 ### Week of 14 Dec 2026: cross-pair overview page + two-factor sensitivity contour
 - **Cross-pair overview page** (`ui/overview_view.py`): a new "📋 Overview — All Pairs" entry,
   first/default in the sidebar's system/pair dropdown. One table + one bar chart comparing all
@@ -192,7 +236,8 @@ Notes for Claude (and any coding assistant) working in this folder.
   whatever the main sliders above are currently set to), instead of only ever sweeping dosage
   alone. Generic across both published-model pairs (reuses `model.factors`/`model.predict`,
   no pair-specific code), with a marker showing the current selection on the contour.
-- 125 tests total now (124 pass; same one pre-existing SciPy-version mismatch).
+- 125 tests total then (124 pass; same one pre-existing SciPy-version mismatch). Now 139 after
+  Pair 8 (138 pass; same one pre-existing SciPy-version mismatch) — see "Pair 8 notes" above.
 
 ### Adding a new pair (data-only)
 1. Create `data/<adsorbent>_<pollutants>/` and copy the owner's CSV files in **unchanged**.
@@ -238,7 +283,7 @@ Notes for Claude (and any coding assistant) working in this folder.
   The Pair 4 CSV values come from the owner's extraction of the paper and are taken as correct.
 
 ## Running things
-- Tests: `python -m pytest -q` (125 tests; `pytest.ini` limits collection to `tests/`).
+- Tests: `python -m pytest -q` (139 tests; `pytest.ini` limits collection to `tests/`).
   Run them after every code change. Test-only packages: `requirements-dev.txt`.
 - App: `streamlit run app.py`; on the owner's laptop double-click `run_app.bat`, which also
   turns on polling + reload-on-save (needed for OneDrive) for that run only.
