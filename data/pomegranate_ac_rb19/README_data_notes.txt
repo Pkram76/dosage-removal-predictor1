@@ -1,4 +1,7 @@
-DATA EXTRACTED FROM: [citation not yet supplied by the owner -- see pair.json "citation_pending_note"].
+DATA EXTRACTED FROM: Radaei E, Alavi Moghaddam MR, Arami M. (2014), "Removal of reactive blue 19
+from aqueous solution by pomegranate residual-based activated carbon: optimization by response
+surface methodology", Journal of Environmental Health Science & Engineering 12(1):65.
+DOI 10.1186/2052-336X-12-65; PMCID PMC4392526.
 Pollutant: Reactive Blue 19 (RB19). Adsorbent: pomegranate-residual activated carbon.
 
 Files
@@ -47,5 +50,3 @@ Over the full design space (coded cube [-2,2]^4) the published equation ranges f
 their extreme corners; the default dosage-only sweep at the design centre (pH 7, C0 300
 mg/L, time 5 min) stays within [44.7, 80.9] % throughout.
 
-Open item: the owner has not yet supplied the paper's full citation (authors, journal,
-year, DOI) -- pair.json's "citation" field is null pending that.

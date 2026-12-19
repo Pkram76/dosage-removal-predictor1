@@ -64,7 +64,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 | 5 | Forsterite (Mg₂SiO₄) nanoparticles – Evans Blue (Magdy et al., Sci Rep 2024) | `data/forsterite_ebd/`, `models/published_isotherms.py` | Data-only, interactive (merged 30 Nov 2026) |
 | 6 | Breadfruit leaf biochar – Congo Red (Bhatlu et al., Adsorption Sci. & Technol. 2023) | `data/breadfruit_biochar_cr/`, `models/published_bbd_model.py` | Published RSM-BBD model, evaluated as reported (owner's choice, 2 Dec 2026) |
 | 7 | Iron-modified activated carbon – Acid Red 14 (Barjasteh-Askari et al., Heliyon 2021) | `data/fe_ac_acid_red14/`, `models/published_bbd_model.py` | Published RSM-CCD model, evaluated as reported (merged 11 Dec 2026) |
-| 8 | Pomegranate-residual activated carbon – Reactive Blue 19 (citation pending) | `data/pomegranate_ac_rb19/`, `models/published_bbd_model.py` | Published RSM-CCD model, evaluated as reported (added 19 Dec 2026, on feature branch pending owner review) |
+| 8 | Pomegranate-residual activated carbon – Reactive Blue 19 (Radaei et al., J Environ Health Sci Eng 2014) | `data/pomegranate_ac_rb19/`, `models/published_bbd_model.py` | Published RSM-CCD model, evaluated as reported (added 19 Dec 2026, on feature branch pending owner review) |
 
 ### Pair 6 notes (published response-surface model)
 - Unlike Pair 4, this paper gives a real, validated quadratic model (its "Eq. 4") in actual
@@ -179,6 +179,10 @@ Notes for Claude (and any coding assistant) working in this folder.
   column-mapped dataset.
 
 ### Pair 8 notes (published response-surface model, Central Composite Design)
+- Citation (owner, 19 Dec 2026): Radaei E, Alavi Moghaddam MR, Arami M. Removal of reactive
+  blue 19 from aqueous solution by pomegranate residual-based activated carbon: optimization
+  by response surface methodology. J Environ Health Sci Eng. 2014;12(1):65.
+  doi:10.1186/2052-336X-12-65
 - **Data came pre-packaged like Pair 7's**, not raw dosage-removal points needing a modelling
   decision: a 31-run rotatable CCD (16 factorial + 8 axial + 7 centre, alpha = 2) for pH,
   adsorbent dose, initial RB19 concentration and contact time, the paper's own full 15-term
@@ -212,11 +216,9 @@ Notes for Claude (and any coding assistant) working in this folder.
   Predicted R² — Pairs 6 and 7's papers happened to report one, this one doesn't) crashed the
   page outright. Made the line optional — it simply omits the Predicted R² clause when absent —
   pure UI housekeeping, no existing pair's displayed numbers changed.
-- **Two open items for the owner, not blocking anything technical:** (1) the paper's full
-  citation (authors, journal, year, DOI) hasn't been supplied yet — `pair.json`'s `"citation"`
-  is `null` with a `"citation_pending_note"` explaining why; add it whenever convenient. (2) the
-  exact adsorbent description — used "Pomegranate-residual activated carbon" as given; let
-  Claude know if a more specific name (e.g. the activation method) should replace it.
+- **One remaining open item for the owner, not blocking anything technical:** the exact
+  adsorbent description — used "Pomegranate-residual activated carbon" as given; let Claude
+  know if a more specific name (e.g. the activation method) should replace it.
 - Added on a new branch (`feature/pair8-pomegranate-ac-rb19` off `all-pairs`), left **unmerged**
   pending live review — same convention as Pairs 3–6 (Pair 7 was the one exception, merged
   immediately per explicit instruction).

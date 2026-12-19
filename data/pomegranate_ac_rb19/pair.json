@@ -6,8 +6,7 @@
   "adsorbent": "Pomegranate-residual activated carbon",
   "status": "published_model",
   "status_note": "Published Central Composite Design response-surface model, evaluated as reported (not fitted by the app).",
-  "citation": null,
-  "citation_pending_note": "Owner has not yet supplied the paper's full bibliographic citation (authors, journal, year, DOI) -- add it to this field once known. Nothing else below depends on it; the model, data and verification are independent of the citation text.",
+  "citation": "Radaei E, Alavi Moghaddam MR, Arami M. Removal of reactive blue 19 from aqueous solution by pomegranate residual-based activated carbon: optimization by response surface methodology. J Environ Health Sci Eng. 2014;12(1):65. doi:10.1186/2052-336X-12-65",
   "pollutant_column": null,
   "pollutants": {
     "RB19": { "name": "Reactive Blue 19" }
