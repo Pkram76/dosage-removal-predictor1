@@ -423,3 +423,13 @@ Both remaining items from "Ideas queued" done in the same week, by the owner's o
     `published_model`, like Pairs 6–8") that the owner explicitly signs off on in advance, or
     it would quietly make the modelling-approach call the principle currently reserves for a
     live conversation. Decide which with the owner before writing any code.
+  - **Plan for next week (owner, 24 Dec 2026):** the owner will set the real
+    `guided_upload_password` themselves (locally and/or on Streamlit Community Cloud); then
+    Claude and the owner work out the narrow, pre-agreed decision rule above and get the
+    owner's explicit sign-off on it before any code is written; and the "🔒 Owner tools"
+    sidebar box itself (not just the guided-upload page behind it) should become fully hidden
+    from anyone who isn't the owner, not just harmless-looking-but-visible as it is now —
+    needs a design that doesn't just move the "is this really hidden" question up one level
+    (e.g. a URL query-parameter gate, rather than always rendering a password box for every
+    visitor). **Merging `feature/more-isotherms-and-guided-upload` into `all-pairs` waits until
+    all of this is done** — owner's explicit instruction, 24 Dec 2026.
