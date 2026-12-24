@@ -290,8 +290,27 @@ Both remaining items from "Ideas queued" done in the same week, by the owner's o
     same way the tool does and loads it through the real `data/csv_pairs.discover_pairs()` /
     `DatasetPair.validate()` / `load_dataset()` pipeline — not just checking the tool's own
     logic in isolation.
+- **Owner-only gate (owner, 24 Dec 2026 — "the add option should only show to me, not anyone
+  who accesses the site"):** the "Add a New Pair" entry is **hidden from the sidebar dropdown
+  entirely** unless a password has been both configured and typed in that browser session.
+  - Password lives in `.streamlit/secrets.toml` (already `.gitignore`d, never committed/pushed)
+    under the key `guided_upload_password`. A committed template,
+    `.streamlit/secrets.toml.example`, has the setup steps for both the local app (copy the
+    file, drop the `.example`, fill in a real password, restart) and Streamlit Community Cloud
+    (paste the same line into the app's Settings → Secrets box).
+  - **Safe default: no configured password = the page is hidden from everyone, owner included**
+    — it never "falls open." A small "🔒 Owner tools" box always sits at the bottom of the
+    sidebar (harmless to show — just a password field, says nothing about what it unlocks) for
+    typing the password once per browser session; `app.py`'s `_owner_session_unlocked()` checks
+    it both when building the sidebar's option list and again before actually rendering the
+    guided-upload page, so a stale selection can't slip through either.
+  - `tests/test_owner_gate.py` confirms the page is absent with no secrets.toml at all (the
+    normal state of this repo), stays absent after a wrong password, and only appears/renders
+    after the correct one.
 - Added on a new branch (`feature/more-isotherms-and-guided-upload` off `all-pairs`), left
   **unmerged** pending live review — same convention as Pairs 3–6 and the 14 Dec features.
+- 164 tests total (163 pass; same one pre-existing SciPy-version mismatch) after the owner-gate
+  addition — `tests/test_owner_gate.py`.
 
 ### Week of 14 Dec 2026: cross-pair overview page + two-factor sensitivity contour
 - **Cross-pair overview page** (`ui/overview_view.py`): a new "📋 Overview — All Pairs" entry,
@@ -355,7 +374,7 @@ Both remaining items from "Ideas queued" done in the same week, by the owner's o
   The Pair 4 CSV values come from the owner's extraction of the paper and are taken as correct.
 
 ## Running things
-- Tests: `python -m pytest -q` (160 tests; `pytest.ini` limits collection to `tests/`).
+- Tests: `python -m pytest -q` (164 tests; `pytest.ini` limits collection to `tests/`).
   Run them after every code change. Test-only packages: `requirements-dev.txt`.
 - App: `streamlit run app.py`; on the owner's laptop double-click `run_app.bat`, which also
   turns on polling + reload-on-save (needed for OneDrive) for that run only.
@@ -384,3 +403,23 @@ Both remaining items from "Ideas queued" done in the same week, by the owner's o
 - ~~Cross-pair overview/comparison page (owner: "upcoming weeks").~~ Done 14 Dec 2026 —
   see "Week of 14 Dec 2026" above.
 - Deploy on Streamlit Community Cloud.
+- **Auto-scrutiny + auto-modelling for new pairs (owner, 24 Dec 2026 — "next week, we need
+  to find a way to do both the mechanical scrutiny in the csv files and also choose the
+  modelling approach, so that the application does the assigning and graph representation
+  itself provided the values are enough to plot all the graphs and figures which can be
+  plotted from it. That will save manual work for you").** Not started. The mechanical-
+  scrutiny half already exists (guided upload's checks above); this would go further and have
+  the app itself pick a modelling approach and auto-generate the relevant graphs/figures
+  whenever a new pair's data is sufficient to support them.
+  - **Worth raising with the owner before building:** this sits in direct tension with the
+    central objective's existing rule that *"a new pair gets no prediction model until its
+    dosage–removal data has been examined and the modelling approach agreed with the owner"* —
+    every pair so far (isotherm-fit vs. dose-response vs. quadratic-surrogate vs.
+    published-equation) needed a judgment call Claude made by reading the paper and the data
+    together (e.g. Pair 4's surrogate was chosen specifically because a 4-factor fit failed
+    validation; Pair 5 got no model at all because the paper's own isotherm didn't reproduce
+    the removal data). An automatic assigner would need either a narrow, pre-agreed decision
+    rule (e.g. "if a pair ships a paper-reported response-surface equation, treat it as
+    `published_model`, like Pairs 6–8") that the owner explicitly signs off on in advance, or
+    it would quietly make the modelling-approach call the principle currently reserves for a
+    live conversation. Decide which with the owner before writing any code.

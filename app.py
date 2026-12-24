@@ -205,6 +205,44 @@ def get_cached_batch_surface(batch_df: pd.DataFrame, metric_col: str = "Removal 
     return plot_batch_surface_3d(batch_df, metric_col=metric_col)
 
 
+def _owner_session_unlocked() -> bool:
+    """
+    True only once the project owner has typed the correct password in this
+    browser session (Dec 2026: the guided-upload page must not be visible to
+    anyone who just opens the public Streamlit Cloud URL).
+
+    The password lives in `.streamlit/secrets.toml` (already in .gitignore, never
+    committed) under the key `guided_upload_password`. If that file or key is
+    missing -- e.g. nobody has set one up yet, including on a fresh Streamlit
+    Cloud deployment before its "Secrets" box is filled in -- the gate stays
+    closed and the page is simply not offered to anyone, owner included, rather
+    than falling open.
+    """
+    if st.session_state.get("owner_authenticated"):
+        return True
+
+    try:
+        secret = st.secrets.get("guided_upload_password")
+    except Exception:
+        secret = None
+
+    with st.sidebar.expander("🔒 Owner tools", expanded=False):
+        if not secret:
+            st.caption(
+                "No owner password is configured yet, so the guided-upload page is hidden "
+                "from everyone for now -- see CLAUDE.md's \"Owner tools password\" section."
+            )
+            return False
+        pw = st.text_input("Owner password", type="password", key="owner_pw_input")
+        if pw:
+            if pw == secret:
+                st.session_state["owner_authenticated"] = True
+                st.rerun()
+            else:
+                st.caption("Incorrect password.")
+    return False
+
+
 # -----------------------------------------------------------------------------
 # Sidebar: System, Parameter Mode, and Input Controls
 # -----------------------------------------------------------------------------
@@ -217,7 +255,8 @@ def render_sidebar():
     choice_map.update({sid: name for sid, name in system_choices})
     dataset_pairs = get_cached_dataset_pairs()
     choice_map.update({key: pair.display_name for key, pair in dataset_pairs.items()})
-    choice_map["__guided_upload__"] = "➕ Add a New Pair (Guided Upload)"
+    if _owner_session_unlocked():
+        choice_map["__guided_upload__"] = "➕ Add a New Pair (Guided Upload)"
 
     selected_sid = st.sidebar.selectbox(
         "Select Pollutant–Adsorbent System:",
@@ -358,7 +397,11 @@ def main():
         render_overview()
         return
     if sidebar_result[0] == "guided_upload":
-        render_guided_upload()
+        # Re-check here too (not just when building the sidebar's option list),
+        # so a stale selectbox value from an earlier authenticated rerun can't
+        # render this page after the session's auth flag is gone.
+        if st.session_state.get("owner_authenticated"):
+            render_guided_upload()
         return
     if sidebar_result[0] == "dataset":
         _, pair, code, compare = sidebar_result
