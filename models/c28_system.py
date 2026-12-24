@@ -12,7 +12,7 @@ import pandas as pd
 from scipy.optimize import curve_fit
 
 from models.base import BaseAdsorptionSystem
-from models.isotherms import langmuir, freundlich, sips
+from models.isotherms import langmuir, freundlich, sips, temkin, redlich_peterson
 from models.solvers import solve_batch_mass_balance_brent
 from models.metrics import calculate_regression_metrics
 from data.c28_data import C28_MB_DATA, get_c28_experimental_dataframe
@@ -65,6 +65,28 @@ class C28MethyleneBlueSystem(BaseAdsorptionSystem):
             'R_squared': 0.962978,
             'RMSE': 8.699316,
             'SSE': 454.068614,
+        },
+    }
+
+    # Additional candidate isotherms (Dec 2026 "more isotherms" feature). These are fit
+    # live to the same 6 (Ce, qe) points as Langmuir/Freundlich/Sips, for scientific
+    # comparison only. They are deliberately kept OUT of `_MODEL_SPECS` /
+    # `supported_models`: they have no notebook-verified benchmark (Cell 7 never fit
+    # them), they are not offered in the "Select Equilibrium Model" prediction dropdown,
+    # and Sips remains the active model used for every prediction. Adding them changes
+    # no existing benchmark number -- it only adds two new comparison rows.
+    _EXTRA_CANDIDATE_SPECS = {
+        'Temkin': {
+            'function': temkin,
+            'names': ('A', 'B'),
+            'guess': [0.5, 25.0],
+            'bounds': ([1e-12, 1e-12], [np.inf, np.inf]),
+        },
+        'Redlich-Peterson': {
+            'function': redlich_peterson,
+            'names': ('A', 'B', 'beta'),
+            'guess': [20.0, 0.1, 0.5],
+            'bounds': ([1e-12, 1e-12, 1e-6], [np.inf, np.inf, 2.0]),
         },
     }
 
@@ -137,6 +159,42 @@ class C28MethyleneBlueSystem(BaseAdsorptionSystem):
                 'SSE': metrics['SSE'],
             }
         return fit_results
+
+    def fit_extra_candidates(self) -> Dict[str, Any]:
+        """
+        Fit the additional candidate isotherms (Temkin, Redlich-Peterson) to the same
+        6 verified (Ce, qe) points, for comparison alongside Langmuir/Freundlich/Sips.
+
+        Unlike `refit_models()`, there is no notebook-verified benchmark to compare
+        against for these -- they are new to the app, not part of Cell 7. Always
+        computed live (6 points, negligible cost); not cached as "the" model for any
+        pair, not offered as a prediction option.
+        """
+        ce = np.array(C28_MB_DATA['Ce'], dtype=float)
+        qe = np.array(C28_MB_DATA['qe'], dtype=float)
+
+        results = {}
+        for model_name, specs in self._EXTRA_CANDIDATE_SPECS.items():
+            parameters, covariance = curve_fit(
+                specs['function'], ce, qe,
+                p0=specs['guess'],
+                bounds=specs['bounds'],
+                maxfev=100_000
+            )
+            predicted = specs['function'](ce, *parameters)
+            metrics = calculate_regression_metrics(qe, predicted)
+            results[model_name] = {
+                'names': list(specs['names']),
+                'parameters': [float(p) for p in parameters],
+                'param_dict': dict(zip(specs['names'], [float(p) for p in parameters])),
+                'covariance': covariance,
+                'predicted': predicted,
+                'residuals': metrics['residuals'],
+                'R_squared': metrics['R_squared'],
+                'RMSE': metrics['RMSE'],
+                'SSE': metrics['SSE'],
+            }
+        return results
 
     def compare_parameters(
         self,

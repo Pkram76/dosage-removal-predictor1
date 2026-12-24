@@ -9,7 +9,7 @@ from typing import Dict, List
 
 import numpy as np
 
-from models.isotherms import langmuir, freundlich
+from models.isotherms import langmuir, freundlich, redlich_peterson as _redlich_peterson
 
 
 def temkin(ce, B: float, A: float):
@@ -18,6 +18,14 @@ def temkin(ce, B: float, A: float):
     with np.errstate(divide="ignore", invalid="ignore"):
         val = np.where(A * ce_arr > 0, B * np.log(A * ce_arr), np.nan)
     return float(val) if np.isscalar(ce) else val
+
+
+def redlich_peterson(ce, A: float, B: float, beta: float):
+    """Redlich-Peterson isotherm qe = A·Ce / (1 + B·Ce^beta). Thin wrapper over
+    models.isotherms.redlich_peterson, kept here (like the local `temkin` above) so
+    every published-constant form has a same-module evaluator with the parameter
+    names/order this file's `evaluate()` and pair.json's "params" dicts use."""
+    return _redlich_peterson(ce, A, B, beta)
 
 
 def evaluate(model: Dict, ce):
@@ -29,6 +37,8 @@ def evaluate(model: Dict, ce):
         return freundlich(ce, p["kf"], p["n"])
     if form == "temkin":
         return temkin(ce, p["B"], p["A"])
+    if form == "redlich_peterson":
+        return redlich_peterson(ce, p["A"], p["B"], p["beta"])
     raise ValueError(f"Unsupported published isotherm form: {form}")
 
 

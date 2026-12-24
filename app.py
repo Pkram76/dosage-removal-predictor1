@@ -33,6 +33,7 @@ from ui.components import (
     render_kumar_discrepancy_expander
 )
 from ui.overview_view import render_overview
+from ui.guided_upload_view import render_guided_upload
 from models.uncertainty import adjusted_r2, aic_aicc
 
 # -----------------------------------------------------------------------------
@@ -71,6 +72,16 @@ def get_cached_refit(_system, system_id: str) -> Dict[str, Any]:
     whichever system's refit was computed first for every pair thereafter.
     """
     return _system.refit_models()
+
+
+@st.cache_data
+def get_cached_extra_isotherms(_system, system_id: str) -> Dict[str, Any]:
+    """
+    Cache the extra candidate isotherms (Temkin, Redlich-Peterson) fit for the audit
+    tab. `system_id` is passed for the same reason as in `get_cached_refit` above --
+    `_system` is skipped when Streamlit hashes the cache key.
+    """
+    return _system.fit_extra_candidates()
 
 
 @st.cache_data
@@ -206,18 +217,23 @@ def render_sidebar():
     choice_map.update({sid: name for sid, name in system_choices})
     dataset_pairs = get_cached_dataset_pairs()
     choice_map.update({key: pair.display_name for key, pair in dataset_pairs.items()})
+    choice_map["__guided_upload__"] = "➕ Add a New Pair (Guided Upload)"
 
     selected_sid = st.sidebar.selectbox(
         "Select Pollutant–Adsorbent System:",
         options=list(choice_map.keys()),
         format_func=lambda sid: choice_map[sid],
         index=0,
-        help="Choose a pollutant–adsorbent pair, or the Overview to compare all of them at once. "
+        help="Choose a pollutant–adsorbent pair, the Overview to compare all of them at once, or "
+             "Add a New Pair to stage a new one's data for Claude to review. "
              "Data-only pairs show experimental data without predictions."
     )
 
     if selected_sid == "__overview__":
         return ("overview", None, None, None)
+
+    if selected_sid == "__guided_upload__":
+        return ("guided_upload", None, None, None)
 
     if selected_sid in dataset_pairs:
         pair = dataset_pairs[selected_sid]
@@ -340,6 +356,9 @@ def main():
     sidebar_result = render_sidebar()
     if sidebar_result[0] == "overview":
         render_overview()
+        return
+    if sidebar_result[0] == "guided_upload":
+        render_guided_upload()
         return
     if sidebar_result[0] == "dataset":
         _, pair, code, compare = sidebar_result
@@ -641,6 +660,36 @@ def main():
                 "parameters (Sips has 3, Langmuir/Freundlich have 2), so they're the fairer way to compare "
                 "models of different complexity than plain R² alone. Lower AICc is better; differences "
                 "under ~2 are not considered meaningful."
+            )
+
+            st.markdown("#### 🧪 Additional candidate isotherms (Temkin, Redlich-Peterson)")
+            extra_results = get_cached_extra_isotherms(system, system.system_id)
+            extra_rows = []
+            for m_name, m_data in extra_results.items():
+                p_dict = m_data['param_dict']
+                k_params = len(p_dict)
+                p_str = ", ".join([f"{k} = {v:.6f}" for k, v in p_dict.items()])
+                adj_r2 = adjusted_r2(m_data['R_squared'], n_obs, k_params)
+                aicc = aic_aicc(n_obs, k_params, m_data['SSE'])["AICc"]
+                extra_rows.append({
+                    "Model": m_name,
+                    "Fitted Parameters": p_str,
+                    "k (params)": k_params,
+                    "R²": f"{m_data['R_squared']:.6f}",
+                    "Adj. R²": f"{adj_r2:.6f}" if adj_r2 is not None else "n/a",
+                    "RMSE (mg/g)": f"{m_data['RMSE']:.6f}",
+                    "SSE (mg/g)²": f"{m_data['SSE']:.6f}",
+                    "AICc": f"{aicc:.3f}" if aicc is not None else "n/a",
+                })
+            st.dataframe(pd.DataFrame(extra_rows), use_container_width=True, hide_index=True)
+            st.caption(
+                "Fitted live to the same 6 experimental (Ce, qe) points, for scientific comparison only -- "
+                "not offered in the 'Select Equilibrium Model' dropdown above and not used for any "
+                "prediction. Unlike Langmuir/Freundlich/Sips, these have no notebook-verified benchmark "
+                "(the reference notebook never fit them), so only a live fit is shown, in both Parameter "
+                "Mode settings. **Sips stays the model used for every prediction in this app** -- if these "
+                "numbers suggest a different model deserves a closer look, that's a modelling decision for "
+                "the project owner, not something this table changes on its own."
             )
 
             if param_mode == "Re-fit Models Dynamically" and refit_results is not None:

@@ -14,7 +14,8 @@ Notes for Claude (and any coding assistant) working in this folder.
 - From now on: **one solid feature plus one new pair per week**, instead of several small
   changes scattered through the week — easier to see a week's worth of work land at once.
   (Week of 14 Dec 2026 did two features instead of one, by the owner's own choice that week;
-  Pair 8, the pair for that week, followed on 19 Dec 2026 — see the pairs table below.)
+  Pair 8, the pair for that week, followed on 19 Dec 2026 — see the pairs table below. Week of
+  24 Dec 2026 did the two remaining "Ideas queued" features together, again the owner's choice.)
 
 ## Central objective (owner's statement, 21 Nov 2026)
 - The project predicts **removal % from adsorbent dosage**, across many
@@ -223,6 +224,75 @@ Notes for Claude (and any coding assistant) working in this folder.
   pending live review — same convention as Pairs 3–6 (Pair 7 was the one exception, merged
   immediately per explicit instruction).
 
+### Week of 24 Dec 2026: more isotherms + guided CSV upload
+Both remaining items from "Ideas queued" done in the same week, by the owner's own choice
+(again a deviation from one-feature-per-week, same as the 14 Dec week).
+
+#### More isotherms (Pair 1 extra candidates + Pair 5 infrastructure)
+- **Pair 1 (C28 – Methylene Blue):** added Temkin and Redlich-Peterson as two new formulas
+  in `models/isotherms.py`, and a new `C28MethyleneBlueSystem.fit_extra_candidates()` method
+  that fits both to the same 6 verified (Ce, qe) points as Langmuir/Freundlich/Sips. Shown as
+  a second table in the Scientific Audit & Reference tab ("Additional candidate isotherms"),
+  with the same k/R²/Adj. R²/AICc columns as the main table.
+  - **Deliberately kept out of `_MODEL_SPECS` / `supported_models`:** they have no
+    notebook-verified benchmark (`c28_complete_verified_workflow_six_point.ipynb`'s Cell 7
+    never fit them, and that notebook is inviolable), so they don't appear in the "Select
+    Equilibrium Model" prediction dropdown and can't be chosen for `predict_point()` — it
+    still raises `ValueError` for them, same as before this feature existed. **Sips remains
+    the model used for every prediction in the app, unchanged.** Adding these two rows
+    changes no existing benchmark number; it only adds two new comparison rows.
+  - Worth knowing for the next modelling conversation: on raw R² both new candidates actually
+    beat Sips on this 6-point dataset (Temkin R² = 0.9693 with only 2 parameters vs. Sips'
+    0.9630 with 3; Redlich-Peterson R² = 0.9693 with 3 parameters, same as Sips's parameter
+    count). The table flags this but does not act on it — switching the active model is a
+    modelling decision for the owner, not something this table changes on its own.
+- **Pair 5 (Forsterite – Evans Blue):** `models/published_isotherms.py` generalised to
+  support a `"redlich_peterson"` form (reusing `models/isotherms.py`'s new function), so a
+  Redlich-Peterson curve can be added to Pair 5's isotherm tab the moment the owner supplies
+  the paper's reported A/B/beta constants — same "evaluate the paper's own constants, fit
+  nothing" principle as the pair's existing Langmuir/Freundlich/Temkin curves. **No Pair 5
+  data was touched**: the paper's Table 2 (as extracted into `pair.json`) has no
+  Redlich-Peterson entry, and none was invented — `pair.json → isotherm_models` still only
+  has the three forms it always had.
+- 160 tests total (159 pass; same one pre-existing SciPy-version mismatch) —
+  `tests/test_more_isotherms.py`.
+
+#### Guided CSV upload
+- New sidebar entry "➕ Add a New Pair (Guided Upload)" (`ui/guided_upload_view.py`), first
+  raised as a queued idea back in November and finally built once the owner flagged the real
+  concern with it: a guided upload only earns its keep if it does the same scrutiny Claude has
+  been doing by hand for every pair (mass balance, range/numeric sanity) rather than skipping it.
+  So the tool:
+  - Lets the owner upload the primary dosage-removal CSV, map each of its original column
+    headers to a standard name (with a best-guess default per header), and optionally attach
+    extra reference-only CSVs (ANOVA tables, properties, etc., stored `role: "reference_raw"`,
+    never loaded through the column-mapped path).
+  - Runs the same checks `data/csv_pairs.py`'s `validate()` already enforces (numeric dtype,
+    removal % in 0–100, empty cells) **plus the one check `validate()` doesn't do**: a
+    mass-balance cross-check (qe from C₀ × removal% ÷ dose vs. the file's own reported qe,
+    flagged past a configurable tolerance) — this is exactly the check that caught Pair 6's
+    mislabelled intercept and confirmed Pairs 3/7/8's qe columns, now automated.
+  - **Can only ever save a `status: "data_only"` pair — it has no code path to create a
+    prediction model.** Deciding on a modelling approach stays a conversation with Claude, per
+    the central objective ("a new pair gets no prediction model until its dosage–removal data
+    has been examined and the modelling approach agreed with the owner"). Saving is blocked
+    while any check is failing, and requires an explicit acknowledgement checkbox if only
+    warnings remain.
+  - Writes directly into this running app's local `data/<pair_id>/` folder (original file
+    bytes unchanged, a generated `pair.json`, and a `README_data_notes.txt` recording the
+    column mapping and every check result) — **does not touch git**, consistent with "Claude
+    owns git." On the owner's own machine (`streamlit run app.py` locally) this is the real
+    project folder, so the new pair shows up immediately; on Streamlit Community Cloud the
+    container's filesystem is ephemeral, so anything saved there is lost on restart/redeploy —
+    the tool's own banner says so. Either way, the new pair still needs Claude's review
+    (independent verification, same as every pair so far) and a commit before it's real.
+  - `tests/test_guided_upload.py` includes an integration test that builds a `pair.json` the
+    same way the tool does and loads it through the real `data/csv_pairs.discover_pairs()` /
+    `DatasetPair.validate()` / `load_dataset()` pipeline — not just checking the tool's own
+    logic in isolation.
+- Added on a new branch (`feature/more-isotherms-and-guided-upload` off `all-pairs`), left
+  **unmerged** pending live review — same convention as Pairs 3–6 and the 14 Dec features.
+
 ### Week of 14 Dec 2026: cross-pair overview page + two-factor sensitivity contour
 - **Cross-pair overview page** (`ui/overview_view.py`): a new "📋 Overview — All Pairs" entry,
   first/default in the sidebar's system/pair dropdown. One table + one bar chart comparing all
@@ -285,7 +355,7 @@ Notes for Claude (and any coding assistant) working in this folder.
   The Pair 4 CSV values come from the owner's extraction of the paper and are taken as correct.
 
 ## Running things
-- Tests: `python -m pytest -q` (139 tests; `pytest.ini` limits collection to `tests/`).
+- Tests: `python -m pytest -q` (160 tests; `pytest.ini` limits collection to `tests/`).
   Run them after every code change. Test-only packages: `requirements-dev.txt`.
 - App: `streamlit run app.py`; on the owner's laptop double-click `run_app.bat`, which also
   turns on polling + reload-on-save (needed for OneDrive) for that run only.
@@ -307,7 +377,10 @@ Notes for Claude (and any coding assistant) working in this folder.
   10 Dec 2026 — see "Uncertainty bands and model-comparison stats" above.
 - ~~Parameter confidence intervals from the `curve_fit` covariance; prediction bands.~~ Done
   10 Dec 2026 — same section.
-- More isotherms (Temkin, Redlich–Peterson).
-- Guided CSV upload for new pollutant–adsorbent pairs via the registry (owner: "upcoming weeks").
-- Cross-pair overview/comparison page (owner: "upcoming weeks").
+- ~~More isotherms (Temkin, Redlich–Peterson).~~ Done 24 Dec 2026 — see "More isotherms
+  (Pair 1 extra candidates + Pair 5 infrastructure)" below.
+- ~~Guided CSV upload for new pollutant–adsorbent pairs via the registry.~~ Done 24 Dec
+  2026 — see "Guided CSV upload" below.
+- ~~Cross-pair overview/comparison page (owner: "upcoming weeks").~~ Done 14 Dec 2026 —
+  see "Week of 14 Dec 2026" above.
 - Deploy on Streamlit Community Cloud.
