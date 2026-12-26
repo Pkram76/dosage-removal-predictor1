@@ -14,7 +14,12 @@ Notes for Claude (and any coding assistant) working in this folder.
 - From now on: **one solid feature plus one new pair per week**, instead of several small
   changes scattered through the week — easier to see a week's worth of work land at once.
   (Week of 14 Dec 2026 did two features instead of one, by the owner's own choice that week;
-  Pair 8, the pair for that week, followed on 19 Dec 2026 — see the pairs table below.)
+  Pair 8, the pair for that week, followed on 19 Dec 2026 — see the pairs table below. Pair 9
+  (26 Dec 2026) came in outside the usual weekly cadence and was deployed straight to
+  `all-pairs`/`pollusorb` by the owner's own explicit instruction, rather than sitting on an
+  unmerged feature branch pending live review like Pairs 3–6/8 — a separate, in-progress
+  feature branch is handling an auto-add system meant to replace this manual per-pair process
+  from Pair 10 onward.)
 
 ## Central objective (owner's statement, 21 Nov 2026)
 - The project predicts **removal % from adsorbent dosage**, across many
@@ -65,6 +70,7 @@ Notes for Claude (and any coding assistant) working in this folder.
 | 6 | Breadfruit leaf biochar – Congo Red (Bhatlu et al., Adsorption Sci. & Technol. 2023) | `data/breadfruit_biochar_cr/`, `models/published_bbd_model.py` | Published RSM-BBD model, evaluated as reported (owner's choice, 2 Dec 2026) |
 | 7 | Iron-modified activated carbon – Acid Red 14 (Barjasteh-Askari et al., Heliyon 2021) | `data/fe_ac_acid_red14/`, `models/published_bbd_model.py` | Published RSM-CCD model, evaluated as reported (merged 11 Dec 2026) |
 | 8 | Pomegranate-residual activated carbon – Reactive Blue 19 (Radaei et al., J Environ Health Sci Eng 2014) | `data/pomegranate_ac_rb19/`, `models/published_bbd_model.py` | Published RSM-CCD model, evaluated as reported (added 19 Dec 2026, on feature branch pending owner review) |
+| 9 | Chemically activated bamboo biochar – Ciprofloxacin (Wakejo et al., Adsorption Sci. & Technol. 2022:2699530) | `data/bamboo_biochar_cip/`, `models/published_bbd_model.py` | Published RSM-CCD model, evaluated as reported (added 26 Dec 2026, on feature branch pending owner review) |
 
 ### Pair 6 notes (published response-surface model)
 - Unlike Pair 4, this paper gives a real, validated quadratic model (its "Eq. 4") in actual
@@ -223,6 +229,62 @@ Notes for Claude (and any coding assistant) working in this folder.
   pending live review — same convention as Pairs 3–6 (Pair 7 was the one exception, merged
   immediately per explicit instruction).
 
+### Pair 9 notes (published response-surface model, Central Composite Design)
+- Citation (owner, 26 Dec 2026): Wakejo YA, et al. Adsorption of ciprofloxacin from aqueous
+  solution using chemically modified bamboo biochar: optimization by response surface
+  methodology. Adsorption Science & Technology. 2022;2022:2699530. doi:10.1155/2022/2699530.
+- **Owner's extraction flags more paper-internal inconsistencies than any pair so far** (its
+  own CSVs carry `note`/`verification_note` columns calling most of them out already) -- this
+  app resolves the ones that touch the dosage-removal model and leaves the rest (kinetics,
+  isotherms, thermodynamics -- reference-only, never used for prediction) exactly as printed:
+  - A 30-run rotatable CCD (16 factorial + 8 axial + 6 centre, alpha=2) for A = initial CIP
+    concentration (mg/L), B = adsorbent dose (g/L, the central objective/principal factor),
+    C = pH, D = contact time (min) -- matching the paper's own labelling. The paper's own
+    coded-units quadratic ("Eq. 19") is a **reduced 9-term set**: linear A,B,C,D; interactions
+    only AB, BD, CD; quadratic only B², C² (no A², D², AC, AD or BC) -- same shape of reduction
+    as Pair 7, different terms kept.
+  - **Independent verification matched the coefficients, but not the paper's own reported fit
+    stats:** OLS-refitting Eq. 19 on the paper's own 30 runs (`01_ccd_design_runs.csv`) matches
+    every coefficient to within ±0.005 (rounding) -- but gives R²=0.9904, Adj.R²=0.9861, not the
+    paper's printed 0.9876/0.982. Cause found: the paper's own ANOVA table's 10 listed term
+    sums-of-squares add to 4695.98, not its own stated Model SS of 4671.16 (`03_anova_and_model.csv`,
+    already flagged there by the extraction). This app uses its own refit figures (which match
+    the extraction's independently "verified_in_this_extraction" values exactly), not the
+    paper's. Strong cross-check: evaluating this refit at the paper's own reported
+    validation-optimum (pH 7.5, dose 0.5 g/L, C₀ 20 mg/L, time 46.257 min) gives 96.03% removal,
+    matching the paper's stated 96.02% almost exactly.
+  - **A real transcription error found and fixed (data-quality fix, not a code bug), like
+    Pair 6's intercept:** `02_factor_levels_and_conditions.csv` prints factor D's (contact
+    time) centre-point as 30.0 min, but this contradicts its own low/high values (18.75/46.25,
+    whose midpoint is 32.5) and every centre-point run in `01_ccd_design_runs.csv` (all report
+    D=32.5 at D_coded=0.0). `pair.json → published_model.coding` uses the verified 32.5, not
+    the table's literal 30.0 -- confirmed correct by the optimum-prediction cross-check above
+    (using 30.0 would not reproduce 96.02%). The same file's star(-alpha) value for factor B
+    (0.125 g/L) is also inconsistent with the run data (run 27: B=0.25 at B_coded=-2.0,
+    consistent with low=0.5/high=1.0/centre=0.75); the app uses the verified 0.25.
+  - **Residual standard deviation** for the 90% band comes from this app's own OLS refit
+    (1.504 over 20 residual degrees of freedom), cross-checked against the paper's own ANOVA
+    Residual mean square (2.26, √2.26=1.503) -- same cross-checked approach as Pairs 6/8.
+  - **Two individual rows' residuals don't reconcile:** the design-matrix file's own reported
+    per-run residual disagrees with this extraction's independent recompute at runs 2 and 7
+    (flagged `MISMATCH` in a `residual_match` column) -- both columns are kept and shown,
+    nothing is hidden or silently corrected.
+  - **Model behaviour:** over the full coded design cube the equation ranges from about -15%
+    to +116% at the extreme corners (same harmless over/undershoot pattern as Pairs 6-8); the
+    default dosage-only sweep at the design centre stays within [61.0, 99.5]% throughout.
+  - **A new small, generic code change (pure housekeeping, no owner approval needed):** this
+    pair's primary CSV carries one leading `source,<citation>` line before its real header row
+    (a different style from Pairs 7/8, which put `source` as a trailing column instead) --
+    `data/csv_pairs.py`'s `load_dataset()` gained an optional `"skiprows"` count in a dataset's
+    `pair.json` entry (default 0, so every existing pair's behaviour is unchanged) to skip such
+    a line without ever touching the file on disk. Pair 9's `ccd_runs` dataset sets
+    `"skiprows": 1`.
+- Added on a new branch (`feature/pair9-bamboo-biochar-cip` off `all-pairs`). **Per the owner's
+  explicit instruction (26 Dec 2026), this one goes straight onto `localhost` and the deployed
+  `pollusorb` site** rather than waiting on a feature-branch live review like Pairs 3-6/8 --
+  see the working-cadence note below. Starting with Pair 10, new pairs are expected to go
+  through the (not-yet-built) auto-add system instead of this manual process.
+
 ### Week of 14 Dec 2026: cross-pair overview page + two-factor sensitivity contour
 - **Cross-pair overview page** (`ui/overview_view.py`): a new "📋 Overview — All Pairs" entry,
   first/default in the sidebar's system/pair dropdown. One table + one bar chart comparing all
@@ -285,7 +347,7 @@ Notes for Claude (and any coding assistant) working in this folder.
   The Pair 4 CSV values come from the owner's extraction of the paper and are taken as correct.
 
 ## Running things
-- Tests: `python -m pytest -q` (139 tests; `pytest.ini` limits collection to `tests/`).
+- Tests: `python -m pytest -q` (156 tests; `pytest.ini` limits collection to `tests/`).
   Run them after every code change. Test-only packages: `requirements-dev.txt`.
 - App: `streamlit run app.py`; on the owner's laptop double-click `run_app.bat`, which also
   turns on polling + reload-on-save (needed for OneDrive) for that run only.
@@ -309,5 +371,6 @@ Notes for Claude (and any coding assistant) working in this folder.
   10 Dec 2026 — same section.
 - More isotherms (Temkin, Redlich–Peterson).
 - Guided CSV upload for new pollutant–adsorbent pairs via the registry (owner: "upcoming weeks").
-- Cross-pair overview/comparison page (owner: "upcoming weeks").
+- ~~Cross-pair overview/comparison page (owner: "upcoming weeks").~~ Done 14 Dec 2026 — see
+  "Week of 14 Dec 2026" below.
 - Deploy on Streamlit Community Cloud.

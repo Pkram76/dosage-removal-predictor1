@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "pair_id": "bamboo_biochar_cip",
+  "pair_number": 9,
+  "display_name": "Chemically Activated Bamboo Biochar – Ciprofloxacin",
+  "adsorbent": "Chemically activated bamboo biochar (MBC: FeCl3 + KOH modified, pyrolyzed 700°C)",
+  "status": "published_model",
+  "status_note": "Published Central Composite Design response-surface model, evaluated as reported (not fitted by the app).",
+  "citation": "Wakejo YA, et al. Adsorption of ciprofloxacin from aqueous solution using chemically modified bamboo biochar: optimization by response surface methodology. Adsorption Science & Technology. 2022;2022:2699530. doi:10.1155/2022/2699530",
+  "pollutant_column": null,
+  "pollutants": {
+    "CIP": { "name": "Ciprofloxacin" }
+  },
+  "primary_dataset": "ccd_runs",
+  "published_model": {
+    "type": "quadratic_4factor_ccd",
+    "principal_factor": "B",
+    "units": "coded",
+    "terms": ["intercept", "A", "B", "C", "D", "AB", "BD", "CD", "B2", "C2"],
+    "coding": {
+      "A": { "center": 30, "half": 10 },
+      "B": { "center": 0.75, "half": 0.25 },
+      "C": { "center": 7.5, "half": 2.25 },
+      "D": { "center": 32.5, "half": 13.75 }
+    },
+    "factors": {
+      "A": { "column": "c0_mg_L", "label": "Initial CIP concentration (mg/L)", "low": 10, "center": 30, "high": 50, "step": 1.0, "fmt": "{:.0f}" },
+      "B": { "column": "dose_g_L", "label": "Adsorbent dose (g/L)", "low": 0.25, "center": 0.75, "high": 1.25, "step": 0.01, "fmt": "{:.2f}" },
+      "C": { "column": "pH", "label": "pH", "low": 3, "center": 7.5, "high": 12, "step": 0.1, "fmt": "{:.1f}" },
+      "D": { "column": "contact_time_min", "label": "Contact time (min)", "low": 5, "center": 32.5, "high": 60, "step": 1.0, "fmt": "{:.0f}" }
+    },
+    "coefficients": {
+      "intercept": 89.49,
+      "A": -5.73,
+      "B": 9.63,
+      "C": -2.45,
+      "D": 5.37,
+      "AB": 4.52,
+      "BD": -2.85,
+      "CD": 2.94,
+      "B2": -2.3,
+      "C2": -1.9
+    },
+    "r2_reported": 0.9904,
+    "adj_r2_reported": 0.9861,
+    "std_dev_reported": 1.504,
+    "residual_df": 20,
+    "coefficient_source_note": "Coefficients are the paper's own coded-units reduced quadratic (Eq. 19, 9 terms -- no A2, D2, AC, AD or BC; 03_anova_and_model.csv's 'coded_model_Eq19' block). Independently re-derived by OLS on the paper's own 30 Central Composite Design runs (01_ccd_design_runs.csv) using the same 9-term set: every coefficient matched to within +/-0.005 (the paper's own 2-decimal rounding). R2 (0.99041) and Adj. R2 (0.98609) are deliberately this app's own refit figures, not the paper's stated 0.9876/0.982: the paper's own ANOVA table has an internal gap (its 10 listed term sums-of-squares add to 4695.98, not its own stated Model SS of 4671.16 -- see 03_anova_and_model.csv), and this app's refit R2/Adj.R2 match the extraction's independently 'verified_in_this_extraction' values (0.9904/0.9861) exactly, not the paper's printed ones. Evaluating this refit at the paper's own reported optimum (pH 7.5, dose 0.5 g/L, C0 20 mg/L, time 46.257 min) gives 96.03% removal, matching the paper's stated 96.02% almost exactly -- strong independent confirmation this refit (and the coding below) is right.",
+    "coding_source_note": "02_factor_levels_and_conditions.csv's own 'center_0' value for factor D (contact time) is printed as 30.0 min, but this is inconsistent with its own low/high values (18.75/46.25 min, whose midpoint is 32.5, not 30) and with every centre-point run in 01_ccd_design_runs.csv, which all report D=32.5 min at D_coded=0.0. The coding above uses the verified centre (32.5, half-step 13.75), not the table's literal 30.0 -- confirmed correct by reproducing the paper's reported validation-optimum removal (96.02%) almost exactly (see coefficient_source_note). Factor B's table also prints a star(-alpha) value of 0.125 g/L, but every axial run in the data (e.g. run 27, B=0.25 g/L at B_coded=-2.0) confirms 0.25 g/L is the real low-axial point consistent with the stated low/high/centre (0.5/1.0/0.75); the table's 0.125 appears to be a transcription slip and was not used.",
+    "std_dev_source_note": "This app's own OLS refit of the paper's reduced coded quadratic (see coefficient_source_note) gives a residual standard deviation of 1.504 over 30-9-1=20 residual degrees of freedom, closely matching the paper's own ANOVA Residual mean square (2.26, sqrt=1.503) -- used here for the 90% band, the same cross-checked approach as Pairs 6 and 8."
+  },
+  "datasets": {
+    "ccd_runs": {
+      "file": "01_ccd_design_runs.csv",
+      "role": "reference",
+      "title": "Central Composite Design: 30 runs (actual removal, published-model prediction, derived qe/Ce)",
+      "skiprows": 1,
+      "x": null,
+      "y": null,
+      "columns": {
+        "run": "run",
+        "A_CIP_conc_mg_L": "c0_mg_L",
+        "B_dose_g_L": "dose_g_L",
+        "C_pH": "pH",
+        "D_time_min": "contact_time_min",
+        "A_coded": "A_coded",
+        "B_coded": "B_coded",
+        "C_coded": "C_coded",
+        "D_coded": "D_coded",
+        "removal_actual_pct": "removal_pct",
+        "removal_predicted_pct": "removal_pct_model",
+        "residual_reported": "residual_reported_pct",
+        "residual_recomputed(actual-pred)": "residual_pct",
+        "residual_match": "residual_match_flag",
+        "qe_derived_mg_g": "qe_mg_g",
+        "Ce_derived_mg_L": "ce_file_mg_L",
+        "run_type": "design_point_type"
+      },
+      "text_columns": ["residual_match_flag", "design_point_type"],
+      "display_columns": ["run", "design_point_type", "c0_mg_L", "dose_g_L", "pH", "contact_time_min",
+                          "removal_pct", "removal_pct_model", "residual_pct", "residual_match_flag",
+                          "qe_mg_g", "ce_file_mg_L"],
+      "qe_source": "calculated",
+      "qe_provenance": "calculated"
+    },
+    "factor_levels": {
+      "file": "02_factor_levels_and_conditions.csv",
+      "role": "reference_raw",
+      "title": "CCD factor levels (low/centre/high/axial) and fixed experimental conditions"
+    },
+    "anova_and_model": {
+      "file": "03_anova_and_model.csv",
+      "role": "reference_raw",
+      "title": "ANOVA table, coded-unit model (Eq. 19) and the paper's non-reproducing actual-units equation (Eq. 20)"
+    },
+    "kinetics_isotherm_thermo": {
+      "file": "04_kinetics_isotherm_thermodynamics.csv",
+      "role": "reference_raw",
+      "title": "Reported kinetics, isotherm and thermodynamic parameters"
+    },
+    "screening_reusability_validation": {
+      "file": "05_screening_reusability_validation.csv",
+      "role": "reference_raw",
+      "title": "Biochar screening, desorption/reusability cycles, and RSM validation runs"
+    }
+  }
+}

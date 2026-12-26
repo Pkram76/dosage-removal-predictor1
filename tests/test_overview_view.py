@@ -17,7 +17,7 @@ class TestOverviewSummaries(unittest.TestCase):
         self.df = _collect_summaries()
 
     def test_all_pairs_present_in_order(self):
-        self.assertEqual(list(self.df["number"]), [1, 2, 3, 4, 5, 6, 7, 8])
+        self.assertEqual(list(self.df["number"]), [1, 2, 3, 4, 5, 6, 7, 8, 9])
 
     def test_data_only_pairs_report_no_model(self):
         row3 = self.df[self.df["number"] == 3].iloc[0]
@@ -27,7 +27,7 @@ class TestOverviewSummaries(unittest.TestCase):
         self.assertIn("no prediction model", row3["fit_quality_label"].lower())
 
     def test_modeled_pairs_report_a_fit_quality_number(self):
-        for number in (1, 2, 4, 6, 7, 8):
+        for number in (1, 2, 4, 6, 7, 8, 9):
             row = self.df[self.df["number"] == number].iloc[0]
             self.assertIsNotNone(row["fit_quality"])
             self.assertGreater(row["fit_quality"], 0.9)
@@ -40,6 +40,7 @@ class TestOverviewSummaries(unittest.TestCase):
                 "dataset:oak_cupule_cv_nbb", "dataset:rumex_abyssinicus_mo",
                 "dataset:forsterite_ebd", "dataset:breadfruit_biochar_cr",
                 "dataset:fe_ac_acid_red14", "dataset:pomegranate_ac_rb19",
+                "dataset:bamboo_biochar_cip",
             ]),
         )
 

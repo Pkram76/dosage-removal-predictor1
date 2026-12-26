@@ -1,0 +1,28 @@
+source,"Wakejo et al. 2022, Table 2 (screening), Sections 3.2.4 (validation), 3.6 (reusability); equilibrium-time study values are in Figure S4 only"
+section,item,value,unit,note
+screening,UBC removal,45.01,%,"C0=25 mg/L, dose=0.5 g/L, t=46.25 min, pH 7.0"
+screening,FMBC removal,67.38,%,
+screening,KMBC removal,79.45,%,
+screening,MBC removal,95.67,%,"qe at these conditions = 47.8 mg/g (derived); paper attributes 78.43 mg/g to MBC, which is the Langmuir qm not a batch value"
+desorption,0.3M NaOH,72.7,%,cycle-1 desorption eluent test
+desorption,methanol,47.09,%,
+desorption,3% NaOH+methanol,67.96,%,
+desorption,0.3M HCl,93.56,%,selected eluent
+reusability,cycle 1,95.68,%,
+reusability,cycle 2,93.56,%,
+reusability,cycle 3,90.87,%,
+reusability,cycle 4,89.24,%,
+reusability,cycle 5,88.13,%,
+validation,optimum: C0,20,mg/L,
+validation,optimum: dose,0.5,g/L,
+validation,optimum: pH,7.5,,
+validation,optimum: time,46.257,min,abstract rounds to 46 min
+validation,predicted removal,96.02,%,desirability 0.971
+validation,confirmatory run 1,95.68,%,
+validation,confirmatory run 2,96.42,%,
+validation,confirmatory run 3,96.24,%,mean 96.11
+equilibrium_time_study,times tested,10;30;50;70;90;110;130,min,"at C0=20, dose=0.5, pH 7; qt values shown only in Figure S4 (no numeric table)"
+one-factor,removal at C0=10,100.0,%,"from Figure S3(a) narrative (pH 7.5, dose 0.5, t 46.25)"
+one-factor,removal at C0=40,75.52,%,
+one-factor,qe at C0=10,20,mg/g,consistent with qe formula
+one-factor,qe at C0=40,60,mg/g,40*0.7552/0.5=60.4 (derived 60.42)
