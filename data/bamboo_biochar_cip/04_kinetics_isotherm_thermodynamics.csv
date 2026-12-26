@@ -1,0 +1,34 @@
+source,"Wakejo et al. 2022, Tables 4-6 and related text; verification column added by this extraction"
+section,parameter,value,unit,verification_note
+kinetics PFO,K1,0.05072,1/min,
+kinetics PFO,qe_cal,39.6,mg/g,as printed (see layout note)
+kinetics PFO,qe_exp,5.029,mg/g,"INCONSISTENT: qe from own optimum conditions (C0=20, dose=0.5, 96.02% removal) = 38.4 mg/g"
+kinetics PFO,R2,0.813,,
+kinetics PSO,K2,0.011,g/mg/min,
+kinetics PSO,qe_cal,39.6,mg/g,
+kinetics PSO,qe_exp,40.387,mg/g,conflicts with PFO block qe_exp=5.029; one of the two blocks is mislabeled/misprinted
+kinetics PSO,R2,0.994,,abstract reports 0.999 for PSO
+kinetics intraparticle,Kid,3.27283,mg/g/min^0.5,
+kinetics intraparticle,K0,11.894,,
+kinetics intraparticle,R2,0.64,,
+kinetics Elovich,alpha,0.121,mg/g/min,
+kinetics Elovich,beta,15.904,g/mg,
+kinetics Elovich,R2,0.859,
+isotherm Langmuir,qm,78.43,mg/g,
+isotherm Langmuir,b,0.306,L/mg,
+isotherm Langmuir,R2,0.994,,
+isotherm Freundlich,KF,5.284,mg/g,
+isotherm Freundlich,n,46.22,,text claims 1/n=0.11 but 1/46.22=0.0216
+isotherm Freundlich,R2,0.972,,
+isotherm Temkin,b,407.925,,
+isotherm Temkin,KT,2765.564,L/mg,
+isotherm Temkin,R2,0.931,,
+isotherm DR,qm,68.562,mg/g,
+isotherm DR,K,2.784e-08,mol2/J2,
+isotherm DR,R2,0.859,,
+isotherm Langmuir,RL,0.0264,,implies C0=120.5 mg/L from b=0.306; isotherm initial concentrations never reported
+thermodynamics,dG_298.15K,-13.108,kJ/mol,
+thermodynamics,dG_308.15K,-14.557,kJ/mol,
+thermodynamics,dG_318.15K,-14.629,kJ/mol,
+thermodynamics,dH,9.796,kJ/mol,
+thermodynamics,dS,0.775,kJ/mol/K,"INCONSISTENT: regression of dG vs T gives dH=9.57, dS=0.0761; 9.796-298.15*0.775=-221 kJ/mol, not -13.1 (decimal-point error; table header also repeats dH twice)"

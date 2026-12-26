@@ -42,7 +42,7 @@ class TestPair8Data(unittest.TestCase):
 
     def test_discovered_as_pair_8(self):
         pairs = discover_pairs()
-        self.assertEqual([p.pair_number for p in pairs], [3, 4, 5, 6, 7, 8])
+        self.assertEqual([p.pair_number for p in pairs], [3, 4, 5, 6, 7, 8, 9])
         pair = _pair8()
         self.assertEqual(pair.pollutants, {"RB19": "Reactive Blue 19"})
         self.assertEqual(pair.status, "published_model")

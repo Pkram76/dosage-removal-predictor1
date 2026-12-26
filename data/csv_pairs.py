@@ -75,6 +75,10 @@ STANDARD_LABELS: Dict[str, str] = {
     "qe_model_mg_g": "qₑ – published model (mg/g)",
     "pred_from_published_eq4": "Removal % – alternate check (superseded)",
     "diff_eq4_vs_table4_pred": "Alternate check − published-model diff (%)",
+    # Pair 9 (Bamboo biochar – Ciprofloxacin): the paper's own reported per-run residual
+    # disagrees with this app's independent recompute at a few rows (flagged, not corrected).
+    "residual_reported_pct": "Residual, actual − model (%) – paper's own column",
+    "residual_match_flag": "Reported vs. recomputed residual match",
 }
 
 QE_SOURCE_LABELS = {
@@ -168,7 +172,11 @@ class DatasetPair:
             return self._cache[key].copy()
 
         dmeta = self.dataset_meta(key)
-        raw = pd.read_csv(self.file_path(key))
+        # Some files (Pair 9) carry one leading "source,<citation>" line before the real
+        # header row, rather than source as a trailing column (Pairs 7/8's style). An
+        # optional "skiprows" count in pair.json skips that many physical lines before
+        # parsing the header -- the file on disk is never touched, only how it's read.
+        raw = pd.read_csv(self.file_path(key), skiprows=dmeta.get("skiprows", 0))
         # Columns the owner's file carries but this dataset does not use (kept in the file).
         drop = {_norm(c) for c in dmeta.get("drop_columns", [])}
         raw = raw[[c for c in raw.columns if _norm(c) not in drop]]

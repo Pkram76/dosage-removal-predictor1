@@ -1,0 +1,13 @@
+source,"Wakejo et al. 2022, Table 1 (CCD variable levels) + Materials & Methods sections 2.2-2.6"
+item,factor_or_condition,unit,low_-1,center_0,high_+1,star_-alpha,star_+alpha,notes
+A,CIP initial concentration,mg/L,20,30,40,10,50,"pKa1=6.1, pKa2=8.7"
+B,Adsorbent dosage (MBC),g/L,0.5,0.75,1.0,0.125,1.25,
+C,pH,,5.25,7.5,9.75,3,12,pHpzc=6.5
+D,Contact time,min,18.75,30.0,46.25,5,60,equilibrium ~70 min
+fixed,Temperature,degC,,,,,,25 (25-45 for thermodynamics)
+fixed,Shaking speed,rpm,,,,,,200
+fixed,Solution volume,mL,,,,,,100 (conical flask)
+fixed,Adsorbent,-,,,,,,"MBC (FeCl3+KOH modified bamboo biochar, pyrolyzed 700C 1h, <150 um)"
+fixed,BET surface area MBC,m2/g,,,,,,1158.05 (UBC 565.095)
+fixed,CIP analysis,,,,,,,"UV-Vis 274.8 nm, calibration R2=0.998"
+design,CCD structure,-,,,,,,"4 factors, alpha=2, 16 factorial + 8 axial + 6 center = 30 runs; Design-Expert 11"

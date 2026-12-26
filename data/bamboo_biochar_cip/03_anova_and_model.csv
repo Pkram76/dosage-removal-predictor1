@@ -1,0 +1,38 @@
+source,"Wakejo et al. 2022, Table 3 (ANOVA), Eq. 19 (coded) and Eq. 20 (actual); verification column added by this extraction"
+term,sum_of_squares,df,mean_square,F_value,p_value,note
+Model,4671.16,9,519.02,229.46,<0.0001,significant
+A-initial CIP conc,787.42,1,787.42,348.12,<0.0001,
+B-adsorbent dose,2224.34,1,2224.34,983.38,<0.0001,
+C-pH,144.01,1,144.01,63.67,<0.0001,
+D-contact time,691.76,1,691.76,305.83,<0.0001,
+AB,326.8,1,326.8,144.48,<0.0001,interaction
+BD,129.79,1,129.79,57.38,<0.0001,interaction
+CD,138.47,1,138.47,61.22,<0.0001,interaction
+B2,150.6,1,150.6,66.58,<0.0001,quadratic
+C2,102.79,1,102.79,45.45,<0.0001,quadratic
+Residual,45.24,20,2.26,,,
+Lack of fit,37.98,15,2.53,1.74,0.2806,not significant
+Pure error,7.26,5,1.45,,,
+Cor total,4716.4,29,,,,
+
+fit_statistic,reported,verified_in_this_extraction,note
+R2,0.9876,0.9904,recomputed from ANOVA SS; reported value not exactly reproducible
+Adj R2,0.982,0.9861,
+Pred R2,0.967,n/a,not verifiable without PRESS
+Adeq precision,56.593,n/a,
+Sum of listed term SS,4695.98,4671.16,"listed terms sum to 4695.98, not the stated Model SS 4671.16 (gap 24.82)"
+
+coded_model_Eq19,coefficient
+Intercept,89.49
+A,-5.73
+B,9.63
+C,-2.45
+D,5.37
+AB,4.52
+BD,-2.85
+CD,2.94
+B2,-2.3
+C2,-1.9
+
+actual_model_Eq20_as_printed,coefficient,verification
+"as printed, Eq. 20 does NOT reproduce the Predicted column of Table S1",,-6840.1

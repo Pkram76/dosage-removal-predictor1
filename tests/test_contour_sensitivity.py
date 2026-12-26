@@ -53,6 +53,9 @@ class TestContourSensitivity(unittest.TestCase):
     def test_pair8_contour(self):
         self._check_pair("pomegranate_ac_rb19")
 
+    def test_pair9_contour(self):
+        self._check_pair("bamboo_biochar_cip")
+
 
 if __name__ == "__main__":
     unittest.main()
